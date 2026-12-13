@@ -90,7 +90,7 @@ Or use the one-step release packaging wrappers (runs typecheck, build, and packa
 - `shared/` — Platform-neutral KVS parser, hard-filter engine, adblock rule definitions, formatting helpers, and shared IPC/catalog types.
 - `electron/` — Electron main process, `worker_threads` background worker (`electron/workers/`), `r34v-media://` stream proxy, AdShield, Auth/API client, Download Manager, and context-isolated `preload.ts`.
 - `src/` — React 19 UI, Modular SCSS design system, `EnhancedVideoPlayer`, Watch Queue drawer, Privacy overlays, and multi-page routes (`src/pages/`).
-- `docs/` — mdBook documentation handbook deployed via GitHub Pages to [r34v-player.helix-origin.club](https://r34v-player.helix-origin.club/).
+- `portal/_docs/` — Obsidian-theme documentation handbook (site in `portal/`) deployed via GitHub Pages to [r34v-player.helix-origin.club](https://r34v-player.helix-origin.club/).
 
 ---
 
