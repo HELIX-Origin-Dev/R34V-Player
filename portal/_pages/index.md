@@ -8,10 +8,10 @@ modal: false
 hero:
   eyebrow: HELIX Origin • Documentation
   title: "R34V Player"
-  lead: "<p class=\"hx-badges\" <a href=\"https://github.com/HELIX-Origin-Dev/r34v-player/actions/workflows/ci.yml\" <img"
+  lead: "R34V Player is an ad-free cross-platform desktop client for rule34video.com — progressive streaming, two-layer hard filtering, account sync, and an offline MP4 library."
   actions:
-    - label: "Overview"
-      url: //
+    - label: "Getting Started"
+      url: /user/getting-started/
       style: primary
     - label: GitHub Repository
       url: https://github.com/HELIX-Origin-Dev/r34v-player
@@ -25,6 +25,19 @@ hero:
 </p>
 
 Welcome to the official documentation for **R34V Player**, an ad-free cross-platform desktop (**Windows**, **macOS**, **Linux**) client for **[rule34video.com](https://rule34video.com/)** built by **HELIX Origin**.
+
+```mermaid
+flowchart LR
+    Browse["Browse Discover / search"] --> Filter["Two-layer hard filtering<br/>server skip-items + client card removal"]
+    Filter --> Detail["Video detail<br/>quality picker, related, queue"]
+    Detail --> Stream["Progressive proxy stream<br/>r34v-media://stream/ (single sequential buffer)"]
+    Stream --> Player["Enhanced player<br/>scrub previews, A-B loop, PiP, theater"]
+    Detail -->|Download| Offline["Offline MP4 library<br/>r34v-media://local/ playback"]
+    Account["Optional account<br/>(persist:r34v session)"] -.->|favourites, filters, ratings| Browse
+```
+
+> [!TIP]
+> Everything from the web player is replaced, not emulated: no VAST pre-rolls or popunders (AdShield), instant buffered scrubbing via the progressive proxy, and playback that resumes where you left off. Start with [Getting Started](/user/getting-started/) and [Enhanced Video Player](/user/player-guide/).
 
 ## Highlights
 

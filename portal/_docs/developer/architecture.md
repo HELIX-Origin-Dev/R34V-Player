@@ -1,6 +1,6 @@
 ---
 title: "Architecture & Security"
-description: "mermaid flowchart LR UI[\"React 19 + Modular SCSS UI\"] -- Bridge{\"window.r34v\"} Bridge -- Preload[\"Electron Preload (contextBridge)\"] Preload -- Main[\"Electron Main Process\"] Main"
+description: "Electron architecture: React UI behind a contextBridge, background workers, progressive stream proxy, two-tier cache, and the security baselines (isolation, CSP, verified FFmpeg downloads)."
 slug: "developer/architecture"
 category: "Developer"
 weight: 6
@@ -32,6 +32,29 @@ flowchart LR
 - **Progressive Buffer-to-Disk Streaming (`StreamProxyService`):** Opens a single sequential upstream connection per video/quality (avoiding `boomio-cdn.com` multi-connection Range stalls) and serves local `206 Partial Content` reads from a live tailing `ReadableStream`.
 - **Two-Tier API Cache (`PersistentCache` + `R34VClient`):** Parsed catalog/detail/taxonomy/account results are cached in memory (per-resource TTLs) and persisted to the standard cache dir, keyed by request URL plus a hash of user id + hard-filter/account-filter state. Misses fetch and parse in `bgWorker`; hits skip both. Verification-challenge responses are never cached, and mutations (rate/favourite/comment/subscribe, filter changes) clear the cache. In-flight requests are deduplicated.
 - **Optional FFmpeg (`FfmpegService`):** Detects a managed download, WinGet/Gyan install, or PATH binary. When enabled, `StreamProxyService` probes remote streams and transcodes codecs Chromium cannot play (HEVC, VP9/AV1, AC-3, …) to fragmented MP4 (playable while encoding), and faststart-remuxes completed direct downloads on replay. Any FFmpeg failure falls back to the direct streaming path.
+
+## Playback request lifecycle
+
+```mermaid
+sequenceDiagram
+    participant UI as React UI
+    participant Pre as Preload (window.r34v)
+    participant Main as Electron Main
+    participant Proxy as StreamProxyService
+    participant CDN as boomio-cdn.com
+    UI->>Pre: play(videoId, quality)
+    Pre->>Main: bridge call
+    Main->>Proxy: open stream (single sequential connection)
+    Proxy->>CDN: GET media (Range resume, token refresh)
+    CDN-->>Proxy: chunks
+    Proxy->>Proxy: buffer-to-disk + local 206 reads
+    Proxy-->>Main: r34v-media://stream/ URL
+    Main-->>UI: playable local stream
+    Note over Proxy: FFmpeg probe: unplayable codec →<br/>transcode to fragmented MP4 in flight
+```
+
+> [!WARNING]
+> Verification-challenge responses are **never cached**, and any account mutation (rate, favourite, comment, subscribe, filter change) clears affected cache entries — caching a Cloudflare/DDoS-Guard page or serving stale account state is treated as a correctness bug, not a performance trade-off.
 
 ## Security Baselines
 

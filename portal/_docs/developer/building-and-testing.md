@@ -23,13 +23,24 @@ npm run test::unit              # Run parser, hard-filter, stream-range & adbloc
 npm run check::live             # Read-only smoke test against rule34video.com
 npm run build::all              # Compile dist-electron/ + bundle dist/
 
-npm run assets::icons           # Regenerate icons, web favicons, mdBook favicons & brand logos
+npm run assets::icons           # Regenerate icons, web favicons & brand logos
 npm run assets::installer       # Regenerate NSIS & macOS DMG installer artwork
 npm run assets::social          # Regenerate GitHub social cards & README banners
 
 npm run build::package::win     # Package Windows NSIS + Portable
 npm run build::package::mac     # Package macOS DMG + ZIP
 npm run build::package::linux   # Package Linux AppImage + DEB
+```
+
+```mermaid
+flowchart LR
+    Wrapper["OS wrapper<br/>package-win / mac / linux"] --> Runner["_runner.mjs"]
+    Runner --> Type["check::type"]
+    Type --> Build["build::all<br/>(dist-electron + dist)"]
+    Build --> Pack["Package per-OS<br/>installers"]
+    Pack --> Log["Full log under logs/"]
+    Type -.->|failure| Stop["Stop before packaging"]
+    Build -.->|failure| Stop
 ```
 
 ## One-Step Release Packaging Wrappers
