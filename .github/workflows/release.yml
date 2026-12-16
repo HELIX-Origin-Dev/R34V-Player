@@ -71,7 +71,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: lts/*
           cache: npm
 
       # Installed-dependencies cache: exact lockfile-keyed hit skips
@@ -81,7 +81,7 @@ jobs:
       # dist/path.txt, native prebuilds) with a newer manifest.
       - name: Cache installed dependencies
         id: node_modules_cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: node_modules
           key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json') }}
@@ -94,7 +94,7 @@ jobs:
       # cache misses.
       - name: Cache Electron binary download
         if: steps.node_modules_cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .electron-cache
           key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
