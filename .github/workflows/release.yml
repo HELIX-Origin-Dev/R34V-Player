@@ -24,10 +24,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      # Windows exe installer (NSIS) + macOS DMG + Linux deb/tarball,
-      # each built on its native runner (the packager refuses
-      # cross-packaging). Restored after macOS/Linux packaging was
-      # verified via the lab gate (test-matrix electron profile).
+      # Windows exe installer (NSIS) + macOS DMG + Linux deb/AppImage/
+      # tarball, each built on its native runner (the packager refuses
+      # cross-packaging). Restored after local + Linux-VM packaging
+      # verification; this workflow is the packaging proof (CI does not
+      # package).
       matrix:
         include:
           - label: Windows

@@ -1,10 +1,9 @@
 # CI — thin trigger into the org test gate (helix-test-lab).
 # Profile `electron` = the native lanes this repo actually has:
-# install, global suite, typecheck, lint, build (--no-package), payload
-# package — on Windows/macOS/Linux. No per-repo test suite exists by
-# design; the CDP smoke lane (scripts/check/cdp-smoke.mjs) is local-only
-# (needs a display), and the NSIS installer compile runs in the release
-# workflow (makensis), not here.
+# install, global suite, typecheck, lint, build (--no-package) — on
+# Windows/macOS/Linux. No per-repo test suite exists by design; the CDP
+# smoke lane (scripts/check/cdp-smoke.mjs) is local-only (needs a
+# display), and packaging proof belongs to the release workflow.
 name: ci
 
 on:
