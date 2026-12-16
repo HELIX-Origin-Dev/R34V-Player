@@ -218,6 +218,37 @@ function copyTree(srcRel, destAbs, { excludeMaps = false } = {}) {
   });
 }
 
+/**
+ * Ad-hoc re-sign the assembled .app bundle inside-out (nested code
+ * items deepest-first, then the outer bundle preserving entitlements).
+ * @electron/fuses' built-in deep re-sign fails on current macOS with
+ * "unsealed contents present in the root directory of an embedded
+ * framework" (ReactiveObjC.framework) — per-component signing seals
+ * each framework/helper first, which codesign accepts.
+ */
+function signMacAppAdHoc(appPath) {
+  log.step(SCOPE, 'ad-hoc codesigning macOS bundle (inside-out)');
+  const items = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, entry.name);
+      if (!entry.isDirectory()) continue;
+      if (entry.name.endsWith('.framework') || entry.name.endsWith('.app')) items.push(p);
+      walk(p);
+    }
+  };
+  walk(appPath);
+  items.sort((a, b) => b.split(path.sep).length - a.split(path.sep).length);
+  for (const item of items) {
+    execFileSync('codesign', ['--force', '--sign', '-', '--timestamp=none', item], { stdio: 'inherit' });
+  }
+  execFileSync(
+    'codesign',
+    ['--force', '--sign', '-', '--timestamp=none', '--preserve-metadata=entitlements,requirements,flags', appPath],
+    { stdio: 'inherit' }
+  );
+}
+
 function buildMacDmg({ outDir, productName, appVersion }) {
   const dmgPath = fromRoot('build', 'app', `R34V-Player-${appVersion}-macos-${HOST_ARCH}.dmg`);
   log.step(SCOPE, `dmg -> ${path.relative(ROOT_DIR, dmgPath)}`);
@@ -612,7 +643,9 @@ async function main() {
   if (!DRY_RUN && !skipFuses) {
     await flipFuses(binaryPath, {
       version: FuseVersion.V1,
-      resetAdHocDarwinSignature: platform === 'mac',
+      // We ad-hoc sign ourselves afterwards (signMacAppAdHoc): the
+      // fuses deep re-sign fails on current macOS codesign.
+      resetAdHocDarwinSignature: false,
       [FuseV1Options.RunAsNode]: false,
       [FuseV1Options.EnableCookieEncryption]: true,
       [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
@@ -629,6 +662,7 @@ async function main() {
     });
   }
 
+  if (platform === 'mac' && !DRY_RUN) signMacAppAdHoc(path.join(outDir, `${productName}.app`));
   if (platform === 'mac') buildMacDmg({ outDir, productName, appVersion });
   if (platform === 'linux') {
     buildLinuxTarball({ outDir, appVersion });
