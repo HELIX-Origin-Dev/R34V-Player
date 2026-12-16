@@ -441,6 +441,44 @@ async function buildLinuxAppImage({ outDir, productName, appVersion }) {
       '#!/bin/sh\nexec "$APPDIR/usr/r34v-player" "$@"\n'
     );
     fs.chmodSync(path.join(appDir, 'AppRun'), 0o755);
+    // AppStream upstream metainfo (software-center metadata): appimagetool
+    // warns when absent; centers (GNOME Software/KDE Discover/AppImageHub)
+    // render name/summary/description/screenshots/releases from it.
+    const metainfoDir = path.join(appDir, 'usr', 'share', 'metainfo');
+    fs.mkdirSync(metainfoDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(metainfoDir, 'com.helixorigin.r34v-player.metainfo.xml'),
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<component type="desktop-application">',
+        '  <id>com.helixorigin.r34v-player</id>',
+        `  <name>${productName}</name>`,
+        '  <summary>Ad-free video player for rule34video.com</summary>',
+        '  <description>',
+        '    <p>R34V Player is a local-first desktop client for rule34video.com: catalog browsing with a Browse filters bar, an enhanced video player over a local stream proxy, two-layer hard filtering, account sync, and an offline MP4 library.</p>',
+        '    <ul>',
+        '      <li>Stream-proxy playback with Range-resume seeking and optional built-in FFmpeg transcoding</li>',
+        '      <li>Downloads queue with pause/resume; offline library plays without a network</li>',
+        '      <li>SafeBrowser sign-in; password is never stored by the app</li>',
+        '    </ul>',
+        '  </description>',
+        '  <metadata_license>CC0-1.0</metadata_license>',
+        '  <project_license>GPL-3.0-or-later</project_license>',
+        '  <developer id="com.helixorigin"><name>HELIX Origin</name></developer>',
+        '  <launchable type="desktop-id">r34v-player.desktop</launchable>',
+        '  <provides><binary>r34v-player</binary></provides>',
+        '  <categories><category>Network</category><category>AudioVideo</category></categories>',
+        '  <url type="homepage">https://r34v-player.helix-origin.club/</url>',
+        '  <url type="bugtracker">https://github.com/HELIX-Origin-Dev/r34v-player/issues</url>',
+        '  <screenshots>',
+        '    <screenshot type="default"><image>https://raw.githubusercontent.com/HELIX-Origin-Dev/r34v-player/main/.github/branding/social/github-social-preview-1280x640-dark.png</image></screenshot>',
+        '  </screenshots>',
+        `  <releases><release version="${appVersion}" date="${new Date().toISOString().slice(0, 10)}"><description><p>Initial release on the HELIX Electron standard.</p></description></release></releases>`,
+        '  <content_rating type="oars-1.1"><content_attribute id="sexual">intense</content_attribute></content_rating>',
+        '</component>',
+        '',
+      ].join('\n')
+    );
     fs.writeFileSync(
       path.join(appDir, 'r34v-player.desktop'),
       [
