@@ -19,10 +19,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Packaging happens once, in CI on push (lab electron profile uploads
-  # per-OS artifacts). The release reuses the successful CI run's
+  # Packaging happens once, in CI on the tag push (ci.yml selects the
+  # lab electron-package profile for v* refs and uploads per-OS
+  # artifacts). The release reuses the successful tag-CI run's
   # artifacts for this exact commit when present — no second macOS
   # runner queue at release time — and only builds when CI has none.
+  # Branch-push CI never builds or packages (validation only).
   probe:
     name: Find CI packaging artifacts
     runs-on: ubuntu-latest
@@ -47,9 +49,8 @@ jobs:
       fail-fast: false
       # Windows exe installer (NSIS) + macOS DMG + Linux deb/AppImage/
       # tarball, each built on its native runner (the packager refuses
-      # cross-packaging). Restored after local + Linux-VM packaging
-      # verification; this workflow is the packaging proof (CI does not
-      # package).
+      # cross-packaging). Fallback only: normally the tag-push CI run
+      # already packaged this commit and publish reuses its artifacts.
       matrix:
         include:
           - label: Windows
