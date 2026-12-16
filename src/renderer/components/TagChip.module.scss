@@ -1,0 +1,44 @@
+@use 'tokens' as t;
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-1;
+  padding: t.$space-1 t.$space-2;
+  border-radius: t.$radius-full;
+  border: 1px solid t.$color-border;
+  background-color: t.$color-surface;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: t.$color-surface-hover;
+    color: t.$color-text;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.filter {
+  border-color: t.$color-blue;
+  background-color: rgba(56, 189, 248, 0.14);
+  color: t.$color-blue;
+}
+
+.block {
+  border-color: t.$color-danger;
+  background-color: rgba(248, 113, 113, 0.14);
+  color: t.$color-danger;
+  text-decoration: line-through;
+}
+
+.stateTag {
+  font-size: 0.625rem;
+  font-weight: t.$font-weight-bold;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}

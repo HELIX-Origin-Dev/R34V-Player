@@ -1,0 +1,177 @@
+@use 'tokens' as t;
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: t.$color-bg;
+  color: t.$color-text;
+}
+
+// ── Top bar ────────────────────────────────────────────────────────────────
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  height: t.$titlebar-height;
+  padding-inline: t.$space-2;
+  background-color: t.$color-bg-raised;
+  border-bottom: 1px solid t.$color-border;
+  -webkit-app-region: drag;
+
+  button,
+  input {
+    -webkit-app-region: no-drag;
+  }
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: t.$radius-sm;
+  color: t.$color-text-muted;
+
+  &:hover:not(:disabled) {
+    background-color: t.$color-surface-hover;
+    color: t.$color-text;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  font-weight: t.$font-weight-semibold;
+  white-space: nowrap;
+}
+
+.brandMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: t.$radius-sm;
+  overflow: hidden;
+}
+
+.brandIcon {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 26rem;
+  margin-inline: auto;
+
+  input {
+    width: 100%;
+    height: 1.75rem;
+    padding-inline: t.$space-6 t.$space-3;
+    border-radius: t.$radius-full;
+    border: 1px solid t.$color-border;
+    background-color: t.$color-surface;
+    color: t.$color-text;
+
+    &::placeholder {
+      color: t.$color-text-subtle;
+    }
+  }
+}
+
+.searchIcon {
+  position: absolute;
+  left: t.$space-2;
+  top: 50%;
+  transform: translateY(-50%);
+  color: t.$color-text-subtle;
+  pointer-events: none;
+}
+
+.pills {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  margin-left: auto;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: t.$space-1;
+  height: 1.625rem;
+  padding-inline: t.$space-2;
+  border-radius: t.$radius-full;
+  border: 1px solid t.$color-border;
+  background-color: t.$color-surface;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+
+  &:hover {
+    color: t.$color-text;
+    background-color: t.$color-surface-hover;
+  }
+}
+
+.pillAccent {
+  height: 1.625rem;
+  padding-inline: t.$space-3;
+  border-radius: t.$radius-full;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-semibold;
+
+  &:hover {
+    background-color: t.$color-accent-hover;
+  }
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────
+.main {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+// ── Dock ───────────────────────────────────────────────────────────────────
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-2;
+  padding: t.$space-2;
+  background-color: t.$color-bg-raised;
+  border-top: 1px solid t.$color-border;
+}
+
+.dockButton,
+.dockActive {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.25rem;
+  border-radius: t.$radius-md;
+  color: t.$color-text-muted;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+    color: t.$color-text;
+  }
+}
+
+.dockActive {
+  background-color: t.$color-accent-soft;
+  color: t.$color-accent-text;
+}

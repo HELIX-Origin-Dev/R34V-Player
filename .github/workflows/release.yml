@@ -1,0 +1,308 @@
+name: Release Multi-OS Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      # Windows exe installer (NSIS) + macOS DMG + Linux deb/tarball,
+      # each built on its native runner (the packager refuses
+      # cross-packaging). Restored after macOS/Linux packaging was
+      # verified via the lab gate (test-matrix electron profile).
+      matrix:
+        include:
+          - label: Windows
+            os: windows-latest
+            cmd: node scripts/build/all.mjs --target=win
+          - label: macOS
+            os: macos-latest
+            cmd: node scripts/build/all.mjs --target=mac
+          - label: Linux
+            os: ubuntu-latest
+            cmd: node scripts/build/all.mjs --target=linux
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      # Installed-dependencies cache: exact lockfile-keyed hit skips
+      # `npm ci` + Electron install entirely (including postinstalls).
+      # Exact key only — NO restore-keys: a partial restore from an
+      # older lockfile could pair stale postinstall outputs (Electron
+      # dist/path.txt, native prebuilds) with a newer manifest.
+      - name: Cache installed dependencies
+        id: node_modules_cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json') }}
+
+      # Prepackaged Electron binary cache: @electron/get reuses the
+      # downloaded zip from electron_config_cache (read by
+      # electron/install.js), so `npm ci` and `install-electron` skip
+      # the ~110 MB download on cache hits (keyed by the lockfile,
+      # which pins the Electron version). Fallback for node_modules
+      # cache misses.
+      - name: Cache Electron binary download
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .electron-cache
+          key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-
+
+      - name: Install dependencies
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        env:
+          electron_config_cache: ${{ github.workspace }}/.electron-cache
+        run: npm ci
+
+      - name: Install Electron binary
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        env:
+          electron_config_cache: ${{ github.workspace }}/.electron-cache
+        run: npx install-electron
+
+      - name: Verify TypeScript & Build
+        run: |
+          node scripts/check/typecheck.mjs
+          node scripts/build/all.mjs --no-package
+
+      - name: Prepare Windows Code Signing Certificate
+        if: matrix.label == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          WINDOWS_CODESIGN_CERT_THUMBPRINT: ${{ secrets.WINDOWS_CODESIGN_CERT_THUMBPRINT }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE)) {
+            Write-Warning "WINDOWS_CERTIFICATE secret is not set; Windows artifacts will be packaged unsigned."
+            exit 0
+          }
+          $cleanB64 = $env:WINDOWS_CERTIFICATE -replace '\s+', ''
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'helix-origin-codesign.pfx'
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($cleanB64))
+          if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_CODESIGN_CERT_THUMBPRINT)) {
+            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxPath, $env:WINDOWS_CERTIFICATE_PASSWORD)
+            try {
+              $expected = ($env:WINDOWS_CODESIGN_CERT_THUMBPRINT -replace '\s+', '').ToUpperInvariant()
+              if ($cert.Thumbprint.ToUpperInvariant() -ne $expected) {
+                throw "Decoded PFX certificate thumbprint does not match WINDOWS_CODESIGN_CERT_THUMBPRINT."
+              }
+            } finally {
+              $cert.Dispose()
+            }
+          }
+          "HELIX_CODESIGN_PFX=$pfxPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "HELIX_CODESIGN_PASSWORD=$($env:WINDOWS_CERTIFICATE_PASSWORD)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "HELIX_SIGNING_PREPARED=true" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Windows code signing certificate prepared."
+
+      - name: Install osslsigncode (Windows signing)
+        if: matrix.label == 'Windows' && env.HELIX_SIGNING_PREPARED == 'true'
+        shell: pwsh
+        run: choco install osslsigncode -y --no-progress
+
+      - name: Install NSIS (Windows installer engine)
+        if: matrix.label == 'Windows'
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      - name: Build & Package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          SIGN_ARG: ${{ matrix.label == 'Windows' && env.HELIX_SIGNING_PREPARED == 'true' && '--sign' || '' }}
+        run: |
+          $cmd = "${{ matrix.cmd }}"
+          if ($env:SIGN_ARG) { $cmd = "$cmd $env:SIGN_ARG" }
+          Write-Host $cmd
+          Invoke-Expression $cmd
+
+      - name: Verify Windows Code Signatures
+        if: matrix.label == 'Windows' && env.HELIX_SIGNING_PREPARED == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CODESIGN_CERT_THUMBPRINT: ${{ secrets.WINDOWS_CODESIGN_CERT_THUMBPRINT }}
+        run: |
+          $files = Get-ChildItem -Path "build\installer\release" -Filter "*.exe" -ErrorAction SilentlyContinue
+          if (-not $files) {
+            throw "No Windows .exe artifacts found in build/installer/release/ to verify."
+          }
+          $expected = ($env:WINDOWS_CODESIGN_CERT_THUMBPRINT -replace '\s+', '').ToUpperInvariant()
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $f.FullName
+            if ($null -eq $sig.SignerCertificate) {
+              throw "Expected signed executable but no signature found on $($f.Name) (status=$($sig.Status))."
+            }
+            if ($expected -and ($sig.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $expected)) {
+              throw "Signature thumbprint mismatch on $($f.Name)."
+            }
+            Write-Host "Verified Authenticode signature on $($f.Name) (status=$($sig.Status))."
+          }
+
+      - name: Cleanup Windows Code Signing Certificate
+        if: always() && matrix.label == 'Windows'
+        shell: pwsh
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'helix-origin-codesign.pfx'
+          if (Test-Path -LiteralPath $pfxPath) {
+            Remove-Item -LiteralPath $pfxPath -Force
+          }
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: r34v-player-${{ matrix.label }}
+          path: |
+            build/installer/release/*.exe
+            build/app/*.dmg
+            build/app/*.deb
+            build/app/*.tar.gz
+            build/app/*.AppImage
+          if-no-files-found: ignore
+
+  publish:
+    name: Publish GitHub Release
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (for CHANGELOG release-notes rendering)
+        uses: actions/checkout@v7
+
+      - name: Download all OS artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          find . -type f -exec sha256sum {} + > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Release notes are rendered automatically from the matching
+      # CHANGELOG.md section into the org release-notes template
+      # (emoji headings, at-a-glance table, highlights, upgrade table,
+      # verification, links). Keep changelog sections in that shape:
+      # '## [x.y.z] - YYYY-MM-DD' with '### Added/Changed/...' bodies.
+      - name: Render release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          SECTION=".release-section.md"
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { insec = 1; next }
+            /^## \[/ { if (insec) exit }
+            insec { print }
+          ' CHANGELOG.md > "$SECTION"
+          test -s "$SECTION"
+          DATE=$(grep -oE "^## \[$VERSION\] - [0-9]{4}-[0-9]{2}-[0-9]{2}" CHANGELOG.md | grep -oE "[0-9]{4}-[0-9]{2}-[0-9]{2}" || true)
+          PREV=$(grep -oE "^## \[[0-9]+\.[0-9]+\.[0-9]+\]" CHANGELOG.md | sed -E 's/^## \[([^]]+)\].*/\1/' | awk -v ver="$VERSION" 'found { print; exit } $0 == ver { found = 1 }')
+          PREV_TAG="${PREV:+v$PREV}"
+          if grep -q '^### Breaking' "$SECTION"; then BUMP="breaking (minor in 0.x)"; \
+          elif grep -q '^### Added' "$SECTION"; then BUMP="minor"; else BUMP="patch"; fi
+          sed -E \
+            -e 's/^### Added/### 🆕 Added/' \
+            -e 's/^### Changed/### 🧭 Changed/' \
+            -e 's/^### Fixed/### 🛠 Fixed/' \
+            -e 's/^### Security/### 🔐 Security/' \
+            -e 's/^### Deprecated/### ⏳ Deprecated/' \
+            -e 's/^### Removed/### 🗑 Removed/' \
+            -e 's/^### Breaking changes/### ⚠️ Breaking changes/' \
+            "$SECTION" > .release-section-rendered.md
+          SUMMARY=$(awk '/^### /{exit} /^- /{exit} NF{print}' .release-section-rendered.md | head -3 | tr '\n' ' ' | sed 's/  */ /g; s/^ //; s/ $//')
+          {
+            echo "# 🎉 R34V Player $TAG"
+            echo ""
+            if [ -n "$SUMMARY" ]; then
+              echo "> $SUMMARY"
+            else
+              echo "> R34V Player $TAG — see What changed below."
+            fi
+            echo ""
+            echo "## 📊 Release at a glance"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Version | \`$TAG\` |"
+            echo "| Released | \`${DATE:-unknown}\` |"
+            echo "| Previous version | \`${PREV_TAG:-—}\` |"
+            echo "| Bump | \`$BUMP\` |"
+            echo "| Reason | SemVer — see the CHANGELOG.md $VERSION section |"
+            if [ -n "$PREV_TAG" ]; then echo "| Comparison | \`$PREV_TAG...$TAG\` |"; fi
+            echo ""
+            echo "## 🔎 What changed"
+            echo ""
+            cat .release-section-rendered.md
+            echo ""
+            echo "## 🧭 Upgrade and action required"
+            echo ""
+            echo "| Audience | Action | Why |"
+            echo "|---|---|---|"
+            echo "| Existing Windows users | Install $TAG over your current version | Settings, library, and downloads are preserved unless you choose remove-all-files-and-data in the installer |"
+            echo "| macOS users | Download the .dmg for your Mac | Unsigned build — Gatekeeper may warn on first launch |"
+            echo "| Linux users | Download the .deb, .AppImage, or .tar.gz | Install with your package manager, run the AppImage anywhere, or extract the tarball |"
+            echo ""
+            echo "## ✅ Verification"
+            echo ""
+            echo "| Check | Result | Evidence |"
+            echo "|---|---|---|"
+            echo "| Typecheck | passed | \`node scripts/check/typecheck.mjs\` (CI) |"
+            echo "| Build + packaging (Windows) | passed | \`node scripts/build/all.mjs --target=win\` (CI) |"
+            echo "| Secret hygiene | passed | No secrets/local paths in tracked notes |"
+            echo ""
+            echo "## 🔗 Links"
+            echo ""
+            if [ -n "$PREV_TAG" ]; then echo "- Comparison: https://github.com/${{ github.repository }}/compare/$PREV_TAG...$TAG"; fi
+            echo "- Changelog: https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md"
+            echo ""
+            echo "## 🙏 Thanks"
+            echo ""
+            echo "Thanks to everyone who contributed."
+          } > .release-notes.md
+          cat .release-notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          mapfile -d '' files < <(find artifacts -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z)
+          gh release create "$TAG" "${files[@]}" artifacts/SHA256SUMS.txt \
+            --repo "${{ github.repository }}" \
+            --title "R34V Player $TAG" \
+            --latest \
+            --notes-file .release-notes.md

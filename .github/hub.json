@@ -1,0 +1,15 @@
+{
+  "exclude": false,
+  "display_name": "R34V Player",
+  "category": "Desktop Video Client",
+  "fallback_description": "Ad-free cross-platform desktop client with an enhanced HTML5 video player, progressive stream proxy, two-layer hard-filtering, account sync, and offline MP4 library for rule34video.com.",
+  "featured": true,
+  "docs_title": "R34V Player Docs",
+  "docs_url": "https://r34v-player.helix-origin.club/",
+  "icon": ".github/branding/logo/png/r34v-player-256x256-dark.png",
+  "icon_light": ".github/branding/logo/png/r34v-player-256x256-light.png",
+  "preview_image": ".github/branding/social/github-social-preview-1280x640-dark.png",
+  "preview_image_light": ".github/branding/social/github-social-preview-1280x640-light.png",
+  "platforms": ["Windows", "macOS", "Linux"],
+  "topics": ["helix-origin", "electron", "react", "typescript", "video-player", "adblock"]
+}

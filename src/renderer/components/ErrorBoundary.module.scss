@@ -1,0 +1,30 @@
+@use 'tokens' as t;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-4;
+  height: 100%;
+  padding: t.$space-8;
+  text-align: center;
+
+  button {
+    padding: t.$space-2 t.$space-5;
+    border-radius: t.$radius-md;
+    background-color: t.$color-accent;
+    color: t.$color-on-accent;
+    font-weight: t.$font-weight-semibold;
+
+    &:hover {
+      background-color: t.$color-accent-hover;
+    }
+  }
+}
+
+.message {
+  max-width: 36rem;
+  color: t.$color-text-muted;
+  overflow-wrap: anywhere;
+}

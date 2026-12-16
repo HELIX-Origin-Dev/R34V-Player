@@ -1,0 +1,233 @@
+@use 'tokens' as t;
+
+// Browse filters bar — our version of the site's filter toolbar:
+// pill buttons row, popover panels, radio/checkbox option lists,
+// active-filter chips. Matches the app shell's raised-surface language.
+
+.wrap {
+  position: relative;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  flex-wrap: wrap;
+}
+
+.btnMain,
+.btn,
+.btnActive {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-1;
+  height: 2rem;
+  padding-inline: t.$space-3;
+  border-radius: t.$radius-full;
+  border: 1px solid t.$color-border;
+  background-color: t.$color-surface;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-semibold;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+    color: t.$color-text;
+  }
+}
+
+.btnMain {
+  color: t.$color-text;
+}
+
+.btnActive {
+  background-color: t.$color-accent-soft;
+  border-color: t.$color-accent;
+  color: t.$color-accent-text;
+
+  &:hover {
+    color: t.$color-accent-text;
+    background-color: t.$color-accent-soft;
+  }
+}
+
+.badge {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: t.$radius-full;
+  background-color: t.$color-accent;
+}
+
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: t.$space-1;
+  border-radius: t.$radius-full;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-size: t.$font-size-xs;
+  font-weight: t.$font-weight-bold;
+}
+
+.caret {
+  color: t.$color-text-subtle;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + #{t.$space-2});
+  left: 0;
+  z-index: 30;
+  min-width: 16rem;
+  max-width: 22rem;
+  padding: t.$space-3;
+  border-radius: t.$radius-lg;
+  border: 1px solid t.$color-border-strong;
+  background-color: t.$color-bg-raised;
+  box-shadow: t.$shadow-lg;
+}
+
+.moreGroups {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-3;
+}
+
+.groupTitle {
+  margin: 0 0 t.$space-2;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-semibold;
+  color: t.$color-text-muted;
+}
+
+.optionList {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.option,
+.optionOn {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  padding: t.$space-2 t.$space-2;
+  border-radius: t.$radius-md;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  text-align: left;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+    color: t.$color-text;
+  }
+}
+
+.optionOn {
+  color: t.$color-accent-text;
+  font-weight: t.$font-weight-semibold;
+}
+
+.checkbox,
+.radioDot {
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-strong;
+  color: t.$color-on-accent;
+
+  .optionOn & {
+    background-color: t.$color-accent;
+    border-color: t.$color-accent;
+  }
+}
+
+.radioDot {
+  border-radius: t.$radius-full;
+}
+
+.taxonomyPanel {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+}
+
+.searchInput {
+  height: 2rem;
+  padding-inline: t.$space-3;
+  border-radius: t.$radius-md;
+  border: 1px solid t.$color-border;
+  background-color: t.$color-surface;
+  color: t.$color-text;
+  font-size: t.$font-size-sm;
+}
+
+.hint {
+  margin: 0;
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-sm;
+}
+
+.selectedRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.$space-1;
+  padding-top: t.$space-2;
+  border-top: 1px solid t.$color-border;
+}
+
+.activeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: t.$space-1;
+  margin-top: t.$space-2;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-1;
+  padding: 0.1875rem t.$space-2;
+  border-radius: t.$radius-full;
+  border: 1px solid t.$color-accent;
+  background-color: t.$color-accent-soft;
+  color: t.$color-accent-text;
+  font-size: t.$font-size-sm;
+}
+
+.chipRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: t.$radius-full;
+  color: inherit;
+
+  &:hover {
+    background-color: t.$color-accent;
+    color: t.$color-on-accent;
+  }
+}
+
+.clearAll {
+  padding: t.$space-1 t.$space-2;
+  border-radius: t.$radius-full;
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-medium;
+
+  &:hover {
+    color: t.$color-danger;
+  }
+}

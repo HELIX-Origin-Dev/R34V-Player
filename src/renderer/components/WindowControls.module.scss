@@ -1,0 +1,46 @@
+@use 'tokens' as t;
+
+// Custom caption controls: compact inset-bevel keys (the org custom
+// style, matching the proven app) — deliberately NOT native-looking
+// flush caption buttons. Padded off the right edge.
+.controls {
+  display: flex;
+  align-items: center;
+  gap: t.$space-1;
+  flex-shrink: 0;
+  padding-right: t.$space-2;
+  -webkit-app-region: no-drag;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 24px;
+    border-radius: t.$radius-sm;
+    border: 1px solid t.$color-border;
+    background-color: t.$color-surface;
+    box-shadow: t.$shadow-inset-bevel;
+    color: t.$color-text-muted;
+    cursor: pointer;
+    transition: background-color t.$duration-fast t.$ease-standard, color t.$duration-fast t.$ease-standard, box-shadow t.$duration-fast t.$ease-standard;
+
+    &:hover {
+      background-color: t.$color-surface-hover;
+      color: t.$color-text;
+    }
+
+    &:active {
+      background-color: t.$color-surface-active;
+      box-shadow: t.$shadow-inset-pressed;
+    }
+
+    &:focus-visible {
+      outline-offset: 2px;
+    }
+  }
+
+  .close:hover {
+    background-color: t.$color-accent;
+    color: t.$color-on-accent;
+  }
+}

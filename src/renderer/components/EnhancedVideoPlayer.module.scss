@@ -1,0 +1,194 @@
+@use 'tokens' as t;
+
+.player {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: t.$radius-lg;
+  overflow: hidden;
+  background-color: #000;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: t.$shadow-accent;
+  }
+
+  &:fullscreen {
+    border-radius: 0;
+  }
+}
+
+.theater {
+  border-radius: 0;
+}
+
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 72vh;
+  background-color: #000;
+}
+
+.theater .video {
+  max-height: none;
+}
+
+.loading,
+.errorOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-3;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  text-align: center;
+  padding: t.$space-4;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.retryButton {
+  padding: t.$space-2 t.$space-5;
+  border-radius: t.$radius-md;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-weight: t.$font-weight-semibold;
+
+  &:hover {
+    background-color: t.$color-accent-hover;
+  }
+}
+
+.error {
+  padding: t.$space-8;
+  color: t.$color-text-muted;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  padding: t.$space-2 t.$space-3 t.$space-3;
+  background-color: t.$color-bg-raised;
+}
+
+.seekWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bufferedBar {
+  position: absolute;
+  left: 0;
+  height: 0.25rem;
+  border-radius: t.$radius-full;
+  background-color: t.$color-surface-active;
+  pointer-events: none;
+}
+
+.seek {
+  width: 100%;
+  accent-color: t.$color-accent;
+  cursor: pointer;
+}
+
+.hoverPreview {
+  position: absolute;
+  bottom: calc(100% + #{t.$space-2});
+  width: 9rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: t.$radius-md;
+  border: 1px solid t.$color-border-strong;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.controlRow {
+  display: flex;
+  align-items: center;
+  gap: t.$space-1;
+}
+
+.controlButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding-inline: t.$space-1;
+  border-radius: t.$radius-md;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-semibold;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+    color: t.$color-text;
+  }
+}
+
+.toggleActive {
+  color: t.$color-accent-text;
+  background-color: t.$color-accent-soft;
+}
+
+.timeLabel {
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.selectLabel {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  select {
+    height: 2rem;
+    padding-inline: t.$space-2;
+    border-radius: t.$radius-md;
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: t.$color-text-muted;
+    font-size: t.$font-size-sm;
+
+    &:hover {
+      background-color: t.$color-surface-hover;
+      color: t.$color-text;
+    }
+  }
+}
+
+.volume {
+  width: 4.5rem;
+  accent-color: t.$color-accent;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

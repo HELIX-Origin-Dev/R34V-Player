@@ -1,0 +1,105 @@
+@use 'tokens' as t;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  min-width: 0;
+  text-align: left;
+  border-radius: t.$radius-md;
+  padding: t.$space-1;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid t.$color-accent;
+    outline-offset: 2px;
+  }
+}
+
+.thumbWrap {
+  position: relative;
+  display: block;
+  border-radius: t.$radius-md;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background-color: t.$color-surface;
+}
+
+.thumb,
+.preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.preview {
+  position: absolute;
+  inset: 0;
+}
+
+.hdBadge {
+  position: absolute;
+  top: t.$space-1;
+  left: t.$space-1;
+  padding: 0.0625rem t.$space-1;
+  border-radius: t.$radius-sm;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-size: 0.625rem;
+  font-weight: t.$font-weight-bold;
+  letter-spacing: 0.04em;
+}
+
+.watchedBadge {
+  position: absolute;
+  top: t.$space-1;
+  right: t.$space-1;
+  display: flex;
+  padding: 0.125rem;
+  border-radius: t.$radius-sm;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.durationBadge {
+  position: absolute;
+  right: t.$space-1;
+  bottom: t.$space-1;
+  padding: 0.0625rem t.$space-1;
+  border-radius: t.$radius-sm;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: t.$font-size-xs;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-medium;
+  line-height: t.$line-height-tight;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(t.$font-size-sm * t.$line-height-tight * 2);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.$space-2;
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-xs;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  color: t.$color-warning;
+}

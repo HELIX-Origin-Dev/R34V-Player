@@ -1,0 +1,37 @@
+@use 'tokens' as t;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: t.$space-3;
+  padding: t.$space-10 t.$space-6;
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    font-size: t.$font-size-xl;
+  }
+
+  p {
+    margin: 0;
+    max-width: 28rem;
+    color: t.$color-text-muted;
+  }
+}
+
+.icon {
+  color: t.$color-warning;
+}
+
+.button {
+  padding: t.$space-2 t.$space-5;
+  border-radius: t.$radius-md;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-weight: t.$font-weight-semibold;
+
+  &:hover {
+    background-color: t.$color-accent-hover;
+  }
+}

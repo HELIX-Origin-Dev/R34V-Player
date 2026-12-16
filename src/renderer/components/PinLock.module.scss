@@ -1,0 +1,71 @@
+@use 'tokens' as t;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: t.$z-overlay;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: t.$color-bg;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: t.$space-4;
+  width: min(18rem, 80vw);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: t.$font-size-xl;
+  }
+
+  button {
+    padding: t.$space-2 t.$space-4;
+    border-radius: t.$radius-md;
+    background-color: t.$color-accent;
+    color: t.$color-on-accent;
+    font-weight: t.$font-weight-semibold;
+
+    &:hover:not(:disabled) {
+      background-color: t.$color-accent-hover;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+.icon {
+  align-self: center;
+  color: t.$color-accent-text;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  text-align: left;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+
+  input {
+    padding: t.$space-2 t.$space-3;
+    border-radius: t.$radius-md;
+    border: 1px solid t.$color-border;
+    background-color: t.$color-surface;
+    color: t.$color-text;
+    text-align: center;
+    letter-spacing: 0.2em;
+  }
+}
+
+.error {
+  margin: 0;
+  color: t.$color-danger;
+  font-size: t.$font-size-sm;
+}

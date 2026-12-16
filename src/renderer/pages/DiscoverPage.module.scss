@@ -1,0 +1,117 @@
+@use 'tokens' as t;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-6;
+  padding: t.$space-6;
+  max-width: t.$content-max-width;
+  margin-inline: auto;
+}
+
+.title {
+  margin: 0;
+  font-size: t.$font-size-2xl;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: t.$space-3;
+
+  h2 {
+    margin: 0;
+    font-size: t.$font-size-xl;
+  }
+}
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-1;
+  color: t.$color-accent-text;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-medium;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.popularGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: t.$space-3 t.$space-2;
+
+  @media (max-width: 56rem) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (max-width: 36rem) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.latestGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: t.$space-3 t.$space-2;
+
+  @media (max-width: 68rem) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  @media (max-width: 44rem) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.empty {
+  color: t.$color-text-muted;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-2;
+  padding: t.$space-10;
+  color: t.$color-text-muted;
+  text-align: center;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.retryButton,
+.loadMore {
+  align-self: center;
+  padding: t.$space-2 t.$space-5;
+  border-radius: t.$radius-md;
+  border: 1px solid t.$color-border;
+  background-color: t.$color-surface;
+  color: t.$color-text;
+  font-weight: t.$font-weight-medium;
+
+  &:hover:not(:disabled) {
+    background-color: t.$color-surface-hover;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.loadMore {
+  display: block;
+  margin-top: t.$space-4;
+  margin-inline: auto;
+}

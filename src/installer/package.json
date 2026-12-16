@@ -1,0 +1,6 @@
+{
+  "name": "r34v-player-installer",
+  "private": true,
+  "description": "R34V Player installer — custom XP-fluid wizard UI driving the embedded NSIS engine silently. Source package.json; the build stamps version/productName into the staging copy.",
+  "main": "main.cjs"
+}

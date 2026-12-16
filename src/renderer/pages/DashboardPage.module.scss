@@ -1,0 +1,502 @@
+@use 'tokens' as t;
+
+// Dashboard — media-player home screen. Pattern adapted from the proven
+// reader-app dashboard (stat cards over purpose-sized panels on a
+// 6-column grid) with Plex/Jellyfin home-screen surfaces: hero resume
+// banner, wide 16:9 Continue tiles with play overlay + progress, a
+// distinct Up Next rail. Slots keep fixed minimum sizes whether
+// populated or showing the empty state — no dead space, no shrink.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-5;
+  padding: t.$space-6;
+  max-width: 100rem;
+  margin-inline: auto;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: t.$font-size-2xl;
+  font-weight: t.$font-weight-semibold;
+}
+
+.subtitle {
+  margin: t.$space-1 0 0;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+}
+
+// ── Hero resume banner ─────────────────────────────────────────────────────
+.hero {
+  position: relative;
+  height: 19rem;
+  border-radius: t.$radius-lg;
+  overflow: hidden;
+  border: 1px solid t.$color-border;
+  background-color: t.$color-surface;
+  flex: none;
+}
+
+.heroArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.heroShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.82) 0%,
+    rgba(0, 0, 0, 0.35) 45%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+}
+
+.heroBody {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: t.$space-1;
+  padding: t.$space-5;
+  color: #fff;
+}
+
+.heroKicker {
+  margin: 0;
+  font-size: t.$font-size-xs;
+  font-weight: t.$font-weight-bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: t.$color-accent-text;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: t.$font-size-2xl;
+  line-height: t.$line-height-tight;
+  max-width: 42rem;
+}
+
+.heroMeta {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: t.$font-size-sm;
+}
+
+.heroPlay {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-2;
+  margin-top: t.$space-2;
+  padding: t.$space-2 t.$space-5;
+  border-radius: t.$radius-md;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-weight: t.$font-weight-semibold;
+
+  &:hover {
+    background-color: t.$color-accent-hover;
+  }
+}
+
+// ── Stat cards ─────────────────────────────────────────────────────────────
+.stats {
+  // Single row of seven stat cards — always one row (cards squeeze and
+  // labels truncate on narrow windows rather than wrapping).
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: t.$space-3;
+}
+
+.statCard {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  padding: t.$space-4;
+  background-color: t.$color-bg-raised;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-lg;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  &:hover {
+    border-color: t.$color-border-strong;
+    background-color: t.$color-surface-hover;
+  }
+}
+
+.statIcon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: t.$radius-full;
+  background: t.$color-accent-soft;
+  color: t.$color-accent-text;
+  flex: none;
+}
+
+.statBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: t.$font-size-xl;
+    line-height: t.$line-height-tight;
+  }
+
+  span {
+    color: t.$color-text-muted;
+    font-size: t.$font-size-xs;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.statSub {
+  color: t.$color-text-subtle !important;
+}
+
+// ── Purpose-sized panels (6-column grid) ───────────────────────────────────
+.split {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: t.$space-4;
+  align-items: stretch;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: t.$space-4;
+  background-color: t.$color-bg-raised;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-lg;
+  overflow: hidden;
+}
+
+.panelContinue {
+  grid-column: span 4;
+  min-height: 21rem;
+}
+
+.panelNext {
+  grid-column: span 2;
+  min-height: 21rem;
+}
+
+.panelDownloads {
+  grid-column: span 2;
+  min-height: 13rem;
+}
+
+.panelOffline {
+  grid-column: span 4;
+  min-height: 13rem;
+}
+
+@media (max-width: 1100px) {
+  .panelContinue,
+  .panelNext,
+  .panelDownloads,
+  .panelOffline {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 720px) {
+  .panelContinue,
+  .panelNext,
+  .panelDownloads,
+  .panelOffline {
+    grid-column: span 6;
+  }
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  margin-bottom: t.$space-3;
+  flex: none;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: t.$space-2;
+    margin: 0;
+    font-size: t.$font-size-md;
+    font-weight: t.$font-weight-semibold;
+  }
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-1;
+  background: none;
+  border: none;
+  color: t.$color-accent-text;
+  font: inherit;
+  font-size: t.$font-size-sm;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Empty widget state: centred icon disc + one line, filling the slot. */
+.emptyState {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-3;
+  padding: t.$space-4;
+  text-align: center;
+
+  p {
+    margin: 0;
+    color: t.$color-text-muted;
+    font-size: t.$font-size-sm;
+    max-width: 22rem;
+  }
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: t.$radius-full;
+  background: t.$color-accent-soft;
+  color: t.$color-accent-text;
+}
+
+// ── Continue Watching tiles (Plex On Deck pattern) ─────────────────────────
+.continueGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: t.$space-4;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.resumeTile {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  text-align: start;
+  border-radius: t.$radius-md;
+  padding: t.$space-1;
+  min-width: 0;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+  }
+
+  &:hover .playBadge {
+    opacity: 1;
+  }
+}
+
+.tileArt {
+  position: relative;
+  display: block;
+  border-radius: t.$radius-md;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background-color: t.$color-surface;
+}
+
+.tileThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.playBadge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: t.$radius-full;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  opacity: 0;
+  transition: opacity t.$duration-fast;
+  pointer-events: none;
+}
+
+.tileTitle {
+  font-size: t.$font-size-md;
+  font-weight: t.$font-weight-semibold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tileSub {
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-xs;
+}
+
+// ── Compact rows (Up Next / Downloads) ─────────────────────────────────────
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  width: 100%;
+  padding: t.$space-2;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: t.$radius-md;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+  }
+}
+
+.queueThumb {
+  width: 5.5rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border;
+  background: t.$color-surface;
+  flex: none;
+}
+
+.queueIndex {
+  width: 1.25rem;
+  text-align: center;
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-semibold;
+  flex: none;
+}
+
+.rowMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: t.$font-size-sm;
+  }
+
+  > span {
+    color: t.$color-text-muted;
+    font-size: t.$font-size-xs;
+  }
+}
+
+.progressTrack {
+  display: block;
+  height: 4px;
+  border-radius: t.$radius-full;
+  background: t.$color-surface-active;
+  overflow: hidden;
+  margin-top: 0.2rem;
+}
+
+.tileArt .progressTrack,
+.resumeTile .progressTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.25rem;
+  margin-top: 0;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.progressBar {
+  display: block;
+  height: 100%;
+  background: t.$color-accent;
+}
+
+// ── Recent Offline cover grid ──────────────────────────────────────────────
+.offlineGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: t.$space-3;
+}
+
+.offlineCard {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  text-align: start;
+  border-radius: t.$radius-md;
+  padding: t.$space-1;
+  min-width: 0;
+
+  &:hover {
+    background-color: t.$color-surface-hover;
+  }
+}
+
+.offlineThumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: t.$radius-md;
+  background-color: t.$color-surface;
+}
+
+.offlineTitle {
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-medium;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardSub {
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-xs;
+}

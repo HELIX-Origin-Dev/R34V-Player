@@ -1,0 +1,20 @@
+@use 'tokens' as t;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-3;
+  padding: t.$space-6;
+  max-width: t.$content-max-width;
+  margin-inline: auto;
+
+  h1 {
+    margin: 0;
+    font-size: t.$font-size-2xl;
+  }
+
+  p {
+    margin: 0;
+    color: t.$color-text-muted;
+  }
+}

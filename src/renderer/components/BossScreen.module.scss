@@ -1,0 +1,10 @@
+@use 'tokens' as t;
+
+// Deliberately neutral: a plain light surface with nothing app-identifying.
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: t.$z-toast;
+  background-color: var(--boss-screen, #e8e6df);
+  cursor: pointer;
+}
