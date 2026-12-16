@@ -11,8 +11,7 @@ R34V Player is a local-first desktop app. Its security posture:
   bridge (`window.desktop`) is the renderer's entire view of the OS.
 - **Secrets at rest.** Credentials (account session, privacy PIN)
   never live in plaintext config, logs, or settings files. They are held via
-  Electron `safeStorage` (OS-backed protection) or as a salted PBKDF2 hash,
-  landing with the Phase 2 auth service.
+  Electron `safeStorage` (OS-backed protection) or as a salted PBKDF2 hash.
 - **Local-only state.** Library, history, filters, and downloads live
   on-device in the per-OS application directories.
 - **Logging is opt-in in production.** Packaged builds are silent
