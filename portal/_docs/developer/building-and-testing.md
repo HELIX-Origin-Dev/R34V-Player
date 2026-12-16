@@ -59,12 +59,14 @@ CI/release macOS legs.
 (validation only: install → global suite → typecheck → lint on
 Windows/macOS/Linux), path-scoped to `src/**`, `scripts/**`, and
 root config files — docs/portal-only pushes skip app CI entirely.
-Tag pushes (`v*`) run `profile: electron-package` instead: the
-full gate plus build, packaging, and the signed Windows installer,
-uploading per-OS artifacts. The release workflow reuses those
-artifacts by SHA (probe job) and only builds itself when no tag-CI
-run produced artifacts for the release commit — packaging happens
-exactly once, at release scope. The lab must be pushed **before**
+Packaging is dispatched, not triggered: when a `v*` tag is pushed,
+the release workflow passes the tag to `ci.yml` as its dispatch
+ref, and that tag-ref dispatch runs `profile: electron-package`
+(the full gate plus build, packaging, and the signed Windows
+installer), uploading per-OS artifacts. The release workflow
+reuses those artifacts by SHA (probe job) and only builds itself
+when no dispatched CI run produced artifacts for the release
+commit — packaging happens exactly once, at release scope. The lab must be pushed **before**
 app repos, since their workflows consume `test-matrix@main`.
 
 ## Related
