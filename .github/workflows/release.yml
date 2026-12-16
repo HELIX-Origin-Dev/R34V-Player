@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
         run: |
-          RUN_ID=$(gh run list -R "${{ github.repository }}" --workflow ci.yml --branch main --limit 30 --json databaseId,headSha,conclusion --jq "[.[] | select(.headSha == \"${{ github.sha }}\" and .conclusion == \"success\")][0].databaseId // empty")
+          RUN_ID=$(gh run list -R "${{ github.repository }}" --workflow ci.yml --limit 30 --json databaseId,headSha,conclusion --jq "[.[] | select(.headSha == \"${{ github.sha }}\" and .conclusion == \"success\")][0].databaseId // empty")
           if [ -n "$RUN_ID" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"; echo "CI packaging artifacts from run $RUN_ID — release will reuse them."; else echo "found=false" >> "$GITHUB_OUTPUT"; echo "No successful CI run for ${{ github.sha }} — falling back to building in this workflow."; fi
 
   package:

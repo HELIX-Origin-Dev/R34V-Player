@@ -55,12 +55,16 @@ CI/release macOS legs.
 ## CI (org test lab)
 
 `.github/workflows/ci.yml` is a thin caller into the lab's reusable
-`test-matrix.yml` (`profile: electron`): install → global suite →
-typecheck → lint → build → package (+ Windows installer) on
-Windows/macOS/Linux. Packaging happens **once per commit, in CI**,
-and uploads per-OS artifacts; the release workflow reuses them by
-SHA (probe job) and only builds itself when no CI run produced
-artifacts for the release commit. The lab must be pushed **before**
+`test-matrix.yml`. Branch/PR pushes run `profile: electron`
+(validation only: install → global suite → typecheck → lint on
+Windows/macOS/Linux), path-scoped to `src/**`, `scripts/**`, and
+root config files — docs/portal-only pushes skip app CI entirely.
+Tag pushes (`v*`) run `profile: electron-package` instead: the
+full gate plus build, packaging, and the signed Windows installer,
+uploading per-OS artifacts. The release workflow reuses those
+artifacts by SHA (probe job) and only builds itself when no tag-CI
+run produced artifacts for the release commit — packaging happens
+exactly once, at release scope. The lab must be pushed **before**
 app repos, since their workflows consume `test-matrix@main`.
 
 ## Related
