@@ -19,8 +19,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Packaging happens once, in CI on push (lab electron profile uploads
+  # per-OS artifacts). The release reuses the successful CI run's
+  # artifacts for this exact commit when present — no second macOS
+  # runner queue at release time — and only builds when CI has none.
+  probe:
+    name: Find CI packaging artifacts
+    runs-on: ubuntu-latest
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+      run_id: ${{ steps.find.outputs.run_id }}
+    steps:
+      - name: Locate successful CI run for this commit
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+        run: |
+          RUN_ID=$(gh run list -R "${{ github.repository }}" --workflow ci.yml --branch main --limit 30 --json databaseId,headSha,conclusion --jq "[.[] | select(.headSha == \"${{ github.sha }}\" and .conclusion == \"success\")][0].databaseId // empty")
+          if [ -n "$RUN_ID" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"; echo "CI packaging artifacts from run $RUN_ID — release will reuse them."; else echo "found=false" >> "$GITHUB_OUTPUT"; echo "No successful CI run for ${{ github.sha }} — falling back to building in this workflow."; fi
+
   package:
     name: Package (${{ matrix.label }})
+    needs: probe
+    if: needs.probe.outputs.found != 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -194,17 +215,25 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: package
+    needs: [probe, package]
+    if: always() && (needs.probe.outputs.found == 'true' || needs.package.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (for CHANGELOG release-notes rendering)
         uses: actions/checkout@v7
 
       - name: Download all OS artifacts
+        if: needs.probe.outputs.found != 'true'
         uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: Download CI packaging artifacts for this commit
+        if: needs.probe.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+        run: gh run download "${{ needs.probe.outputs.run_id }}" -R "${{ github.repository }}" -D artifacts
 
       - name: Generate SHA256SUMS.txt
         run: |

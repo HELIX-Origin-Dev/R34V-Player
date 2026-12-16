@@ -3,7 +3,9 @@
 # install, global suite, typecheck, lint, build (--no-package) — on
 # Windows/macOS/Linux. No per-repo test suite exists by design; the CDP
 # smoke lane (scripts/check/cdp-smoke.mjs) is local-only (needs a
-# display), and packaging proof belongs to the release workflow.
+# display). This gate also packages (payload + Windows installer) and
+# uploads per-OS artifacts; the release workflow reuses them by SHA
+# instead of packaging a second time.
 name: ci
 
 on:
@@ -22,4 +24,5 @@ jobs:
       repository: HELIX-Origin-Dev/r34v-player
       ref: ${{ github.sha }}
       profile: electron
+      upload_artifacts: true
     secrets: inherit
