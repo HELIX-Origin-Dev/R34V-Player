@@ -24,7 +24,7 @@ weight: 1
 Download `R34V-Player-setup.exe` and run it. The setup wizard walks you through:
 
 1. **Welcome** — what will be installed, and where.
-2. **License** — read and accept the MIT License to continue.
+2. **License** — read and accept the GPL-3.0-or-later license to continue.
 3. **Destination** — choose the install folder (per-user default under `%LOCALAPPDATA%\Programs\R34V Player`), or click **Browse…**.
 4. **Additional tasks** — optionally create a desktop shortcut.
 5. **Ready → Install** — progress is shown while files are installed, then **Finish** (optionally launching R34V Player).

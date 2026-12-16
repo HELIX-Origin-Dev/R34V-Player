@@ -13,7 +13,7 @@
     "url": "https://github.com/HELIX-Origin-Dev/r34v-player/issues"
   },
   "author": "HELIX Origin",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "main": "dist-electron/main/index.js",
   "scripts": {
     "dev": "node scripts/dev/start.mjs",

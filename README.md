@@ -12,7 +12,7 @@
   <a href="https://github.com/HELIX-Origin-Dev/r34v-player/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HELIX-Origin-Dev/r34v-player/ci.yml?branch=main&amp;label=CI&amp;style=plastic&amp;labelColor=090b12" alt="CI" height="22" /></a>
   <a href="https://r34v-player.helix-origin.club/"><img src="https://img.shields.io/github/actions/workflow/status/HELIX-Origin-Dev/r34v-player/pages.yml?branch=main&amp;label=Docs&amp;style=plastic&amp;labelColor=090b12" alt="Docs" height="22" /></a>
   <a href="https://github.com/HELIX-Origin-Dev/r34v-player/releases"><img src="https://img.shields.io/github/v/release/HELIX-Origin-Dev/r34v-player?display_name=tag&amp;label=Release&amp;style=plastic&amp;labelColor=090b12&amp;color=f43f5e" alt="Release" height="22" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-38bdf8?style=plastic&amp;labelColor=090b12" alt="License: MIT" height="22" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-38bdf8?style=plastic&amp;labelColor=090b12" alt="License: GPLv3" height="22" /></a>
 </p>
 
 Ad-free desktop video client for rule34video.com — catalog browsing and
@@ -95,4 +95,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture guidelines.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GPL-3.0-or-later — see [LICENSE](LICENSE). R34V Player statically
+links full FFmpeg (GPLv3, including libx264/libx265 and FDK-AAC) via
+the node-av native addon, so the combined work is distributed under
+the GPL; the corresponding FFmpeg/node-av sources remain available
+from their upstream projects.

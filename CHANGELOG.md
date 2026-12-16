@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Ground-up rebuild of R34V Player on the HELIX Electron standard (Windows/macOS/Linux): custom packager (no electron-builder), org-standard Setup installer (custom shell + NSIS engine), Browse filters bar, Fluent localisation infrastructure, and full native packaging on all three OSes — Windows installer, macOS DMG, Linux deb/AppImage/tarball.
 
+### Changed
+
+- **Licence: MIT → GPL-3.0-or-later.** The app statically links full FFmpeg (GPLv3-or-later including libx264/libx265 and FDK-AAC) via the node-av native addon (maximum codec/encoder support, no runtime downloads), so the combined work is now distributed under the GPLv3. Corresponding FFmpeg/node-av sources remain available from their upstream projects.
+
 ### Added
 - **Foundation (rebuild Phase 1a):** modular `scripts/` tooling over a shared
   kernel (build/check/dev/clean entry points, `--dry-run` everywhere),
