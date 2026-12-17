@@ -406,7 +406,7 @@ async function main() {
   const singleStaging = WORK_DIR;
   const zipPath = path.join(singleStaging, 'embedded.zip');
   const stampPath = path.join(singleStaging, 'stamp.txt');
-  const singleExe = fromRoot('build', 'installer', 'release', 'R34V-Player-setup.exe');
+  const singleExe = fromRoot('build', 'installer', 'release', process.arch === 'arm64' ? 'R34V-Player-setup-arm64.exe' : 'R34V-Player-setup.exe');
   const windir = process.env.WINDIR || process.env.SystemRoot;
   const csc = [
     process.env.CSC,

@@ -375,7 +375,9 @@ function buildLinuxDeb({ outDir, productName, appVersion }) {
   }
 }
 
-const APPIMAGETOOL_CACHE = fromRoot('build', 'tools', 'appimagetool-x86_64.AppImage');
+// AppImage arch suffix (appimagetool asset naming): x86_64 or aarch64.
+const APPIMAGE_ARCH = HOST_ARCH === 'arm64' ? 'aarch64' : 'x86_64';
+const APPIMAGETOOL_CACHE = fromRoot('build', 'tools', `appimagetool-${APPIMAGE_ARCH}.AppImage`);
 
 async function resolveAppimagetool() {
   // Explicit override wins (CI can pre-seed/cache the tool).
@@ -390,13 +392,13 @@ async function resolveAppimagetool() {
     });
     if (res.ok) {
       const release = await res.json();
-      const asset = (release.assets ?? []).find((a) => /^appimagetool-.*x86_64\.AppImage$/.test(a.name ?? ''));
+      const asset = (release.assets ?? []).find((a) => new RegExp('^appimagetool-.*' + APPIMAGE_ARCH + '\\.AppImage$').test(a.name ?? ''));
       if (asset?.browser_download_url) urls.push(asset.browser_download_url);
     }
   } catch {
     // fall through to the continuous asset below
   }
-  urls.push('https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage');
+  urls.push(`https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-${APPIMAGE_ARCH}.AppImage`);
   for (const url of urls) {
     try {
       const res = await fetch(url);
@@ -414,15 +416,11 @@ async function resolveAppimagetool() {
 }
 
 async function buildLinuxAppImage({ outDir, productName, appVersion }) {
-  const outPath = fromRoot('build', 'app', `r34v-player-x86_64.AppImage`);
+  const outPath = fromRoot('build', 'app', `r34v-player-${APPIMAGE_ARCH}.AppImage`);
   log.step(SCOPE, `appimage -> ${path.relative(ROOT_DIR, outPath)}`);
   if (DRY_RUN) return;
   if (process.platform !== 'linux') {
     log.warn(SCOPE, 'skipping AppImage creation (appimagetool requires a Linux host)');
-    return;
-  }
-  if (HOST_ARCH !== 'x64') {
-    log.warn(SCOPE, `skipping AppImage creation (appimagetool x86_64 only, host arch=${HOST_ARCH})`);
     return;
   }
   const tool = await resolveAppimagetool();
@@ -508,7 +506,7 @@ async function buildLinuxAppImage({ outDir, productName, appVersion }) {
     removePath(outPath);
     execFileSync(tool, [appDir, outPath], {
       stdio: 'inherit',
-      env: { ...process.env, APPIMAGE_EXTRACT_AND_RUN: '1', ARCH: 'x86_64' },
+      env: { ...process.env, APPIMAGE_EXTRACT_AND_RUN: '1', ARCH: APPIMAGE_ARCH },
     });
     fs.chmodSync(outPath, 0o755);
   } finally {

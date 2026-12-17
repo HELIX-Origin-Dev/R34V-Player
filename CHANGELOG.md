@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Minimal titlebar (org standard §6):** the titlebar no longer carries a search form or status pills (AdShield, active downloads, account/sign-in). Search (including pasted video URLs) lives on the Catalog page, which gained its own search field; AdShield and account live in Settings; downloads in Library.
 - **Modern-XP visual alignment (org standard):** primary/secondary buttons adopt the installer's gradient + deep-border + inset-bevel treatment (new `$color-accent-deep` token); the Setup wizard gains the sidebar/content bevel separator, 44px topbar row, and standard 38×28px captions.
 - **Release asset filenames are version-free:** Linux tarball/AppImage/deb (and macOS DMG) no longer embed the version in their filenames — like the Setup exe, the version lives in the tag and release title (internal package metadata still carries it).
+- **All-arch releases:** packaging now produces arm64 assets alongside x64 on Windows and Linux (arm64 7-Zip pins where bundled; aarch64 AppImage tooling; `-arm64` Setup suffix on Windows).
 
 ## [0.4.0] - 2026-12-16
 
