@@ -282,7 +282,11 @@ if (!app.requestSingleInstanceLock()) {
       shield,
       onStateChanged: (state) => broadcastEvent(IpcEvent.authChanged, state),
     });
-    await auth.init();
+    // Vault/session restore in the background (LZ startup pattern):
+    // guardSession still runs synchronously at init() entry; the
+    // vault load + state refresh land via authChanged broadcasts
+    // whenever they finish — only the store load blocks first paint.
+    void auth.init();
 
     // Catalog client: parsing in the background worker, results in the
     // two-tier cache, account state from the auth service.
