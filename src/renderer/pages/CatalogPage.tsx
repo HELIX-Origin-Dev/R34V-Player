@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, EyeOff, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ChevronDown, EyeOff, Loader2, Search } from 'lucide-react';
 import type {
   AppSettings,
   CatalogQuery,
@@ -101,9 +101,11 @@ interface CatalogPageProps {
   onOpenVideo: (video: VideoSummary) => void;
   /** Browse filter changes replace this route (page resets to 1 in App). */
   onFiltersChange?: (next: BrowseFilterValues) => void;
+  /** Search submit (App owns routing; pasted video URLs open directly). */
+  onSearch: (text: string) => void;
 }
 
-export default function CatalogPage({ route, onOpenVideo, onFiltersChange }: CatalogPageProps) {
+export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSearch }: CatalogPageProps) {
   const { t } = useI18n();
   const [items, setItems] = useState<VideoSummary[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>(route.sortBy ?? '');
@@ -114,6 +116,19 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange }: Cat
   const [exhausted, setExhausted] = useState(false);
   const [hiddenTotal, setHiddenTotal] = useState(0);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [queryDraft, setQueryDraft] = useState(route.feed === 'search' ? (route.query ?? '') : '');
+
+  useEffect(() => {
+    if (route.feed === 'search') setQueryDraft(route.query ?? '');
+  }, [route.feed, route.query]);
+
+  // Search lives here (its consuming page), not the titlebar. The
+  // submit itself is App's (routing + pasted-URL handling).
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const text = queryDraft.trim();
+    if (text) onSearch(text);
+  };
   const lastPageRef = useRef(0);
   const hiddenRef = useRef(0);
   const desktop = window.desktop;
@@ -236,6 +251,16 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange }: Cat
       <header className={styles.header}>
         <h1 className={styles.title}>{titleFor(route, t)}</h1>
         <div className={styles.controls}>
+          <form className={styles.searchForm} onSubmit={submitSearch} role="search">
+            <Search size={16} aria-hidden className={styles.searchIcon} />
+            <input
+              className={styles.searchInput}
+              value={queryDraft}
+              onChange={(e) => setQueryDraft(e.target.value)}
+              placeholder={t('shell-searchPlaceholder')}
+              aria-label={t('shell-searchLabel')}
+            />
+          </form>
           {chip && (
             <TagChip label={chip.label} state={chip.state} onCycle={() => void cycleChip()} />
           )}

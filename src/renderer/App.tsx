@@ -1,18 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Compass,
-  Download,
   LayoutDashboard,
   LayoutGrid,
   Library,
-  Search,
   Settings as SettingsIcon,
-  Shield,
-  ShieldOff,
   Tags,
 } from 'lucide-react';
-import { isSupportedLocale, type AdShieldStats, type AppInfo, type AppSettings, type AuthState } from '@shared/types';
+import { isSupportedLocale, type AppInfo, type AppSettings } from '@shared/types';
 import { parseVideoIdFromUrl } from '@shared/urlHelpers';
 import { I18nProvider, useI18n } from './i18n/I18nProvider';
 import type { MessageKey } from './i18n/index';
@@ -69,12 +65,8 @@ function Shell() {
   const { route, navigate, replace, back, canBack } = useRoute();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
-  const [authState, setAuthState] = useState<AuthState | null>(null);
-  const [shieldStats, setShieldStats] = useState<AdShieldStats | null>(null);
-  const [activeDownloads, setActiveDownloads] = useState(0);
   const [pinVerified, setPinVerified] = useState(false);
   const [bossVisible, setBossVisible] = useState(false);
-  const [searchText, setSearchText] = useState('');
   const mainRef = useRef<HTMLElement | null>(null);
   const desktop = window.desktop;
 
@@ -90,38 +82,16 @@ function Shell() {
       .get()
       .then((v) => !cancelled && setSettings(v))
       .catch(() => undefined);
-    void desktop.auth
-      .getState()
-      .then((v) => !cancelled && setAuthState(v))
-      .catch(() => undefined);
-    void desktop.adshield
-      .getStats()
-      .then((v) => !cancelled && setShieldStats(v))
-      .catch(() => undefined);
-    void desktop.downloads
-      .list()
-      .then((tasks) => !cancelled && setActiveCount(tasks))
-      .catch(() => undefined);
 
     const offSettings = desktop.on.settingsChanged((next) => setSettings(next));
-    const offAuth = desktop.on.authChanged((next) => setAuthState(next));
-    const offShield = desktop.on.adshieldUpdated((next) => setShieldStats(next));
-    const offDownloads = desktop.on.downloadProgress((tasks) => setActiveCount(tasks));
     const offBoss = desktop.on.bossKey(() => setBossVisible((v) => !v));
     return () => {
       cancelled = true;
       offSettings();
-      offAuth();
-      offShield();
-      offDownloads();
       offBoss();
     };
     // Bridge identity is stable for the app lifetime — load once on mount.
   }, []);
-
-  function setActiveCount(tasks: Array<{ status: string }>): void {
-    setActiveDownloads(tasks.filter((t) => t.status === 'downloading' || t.status === 'queued').length);
-  }
 
   // ── theme ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -147,20 +117,6 @@ function Shell() {
     if (el) saveScrollPosition(key, el.scrollTop);
   }
 
-  // ── search (incl. pasted video URLs) ──────────────────────────────────
-  function onSearch(event: FormEvent): void {
-    event.preventDefault();
-    const text = searchText.trim();
-    if (!text) return;
-    const videoId = parseVideoIdFromUrl(text);
-    if (videoId !== null) {
-      navigate({ kind: 'video', videoId, url: text });
-    } else {
-      navigate({ kind: 'catalog', feed: 'search', query: text });
-    }
-    setSearchText('');
-  }
-
   // ── PIN gate ───────────────────────────────────────────────────────────
   if (settings?.privacyPinEnabled && !pinVerified) {
     return (
@@ -171,9 +127,6 @@ function Shell() {
     );
   }
 
-  const blockedTotal = shieldStats
-    ? shieldStats.blockedRequests + shieldStats.blockedPopups + shieldStats.blockedNavigations
-    : 0;
   const activeKind = dockActiveKind(route);
 
   return (
@@ -201,70 +154,9 @@ function Shell() {
           <span>{t('shell-brand')}</span>
         </button>
 
-        <form className={styles.search} onSubmit={onSearch} role="search">
-          <Search size={16} aria-hidden className={styles.searchIcon} />
-          <input
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder={t('shell-searchPlaceholder')}
-            aria-label={t('shell-searchLabel')}
-          />
-        </form>
-
-        <div className={styles.pills}>
-          <button
-            type="button"
-            className={styles.pill}
-            title={
-              shieldStats
-                ? t('shell-adshieldTitle', {
-                    state: shieldStats.enabled ? t('shell-adshieldStateOn') : t('shell-adshieldStateOff'),
-                    count: blockedTotal,
-                  })
-                : 'AdShield'
-            }
-            aria-label={t('shell-adshieldLabel')}
-            onClick={() => navigate({ kind: 'settings', section: 'privacy' })}
-          >
-            {shieldStats?.enabled === false ? (
-              <ShieldOff size={14} aria-hidden />
-            ) : (
-              <Shield size={14} aria-hidden />
-            )}
-            <span>{blockedTotal}</span>
-          </button>
-          {activeDownloads > 0 && (
-            <button
-              type="button"
-              className={styles.pill}
-              title={t('shell-downloadsActive', { count: activeDownloads })}
-              aria-label={t('shell-downloadsLabel')}
-              onClick={() => navigate({ kind: 'library', tab: 'downloads' })}
-            >
-              <Download size={14} aria-hidden />
-              <span>{activeDownloads}</span>
-            </button>
-          )}
-          {authState?.user ? (
-            <button
-              type="button"
-              className={styles.pill}
-              title={authState.user.username}
-              onClick={() => navigate({ kind: 'settings', section: 'account' })}
-            >
-              <span>{authState.user.username}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.pillAccent}
-              onClick={() => void desktop?.auth.openAuthWindow().catch(() => undefined)}
-            >
-              {t('shell-signIn')}
-            </button>
-          )}
-        </div>
-
+        {/* Minimal titlebar (org standard §6): search lives on the
+            Catalog page; AdShield/account live in Settings; downloads
+            in Library. Only brand, back, and window controls here. */}
         {info?.windowControls === 'custom' && <WindowControls />}
       </header>
 
@@ -287,6 +179,11 @@ function Shell() {
             route={route}
             onOpenVideo={(video) => navigate({ kind: 'video', videoId: video.id, url: video.url })}
             onFiltersChange={(patch) => replace({ ...route, ...patch, page: 1 })}
+            onSearch={(text) => {
+              const videoId = parseVideoIdFromUrl(text);
+              if (videoId !== null) navigate({ kind: 'video', videoId, url: text });
+              else navigate({ kind: 'catalog', feed: 'search', query: text });
+            }}
           />
         )}
         {route.kind === 'video' && (
