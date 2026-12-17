@@ -2,24 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Download,
   FolderDown,
   Heart,
   History,
   ListVideo,
   Loader2,
-  Pause,
-  Play,
-  RotateCcw,
   Trash2,
   X,
 } from 'lucide-react';
-import type {
-  DownloadTask,
-  LibraryState,
-  OfflineVideoItem,
-  VideoSummary,
-} from '@shared/types';
+import type { LibraryState, OfflineVideoItem, VideoSummary } from '@shared/types';
 import { formatBytes, formatDuration } from '@shared/format';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/index';
@@ -35,23 +26,22 @@ interface LibraryPageProps {
   onOpenVideo: (videoId: number, url?: string) => void;
 }
 
+function progressPct(received: number, total: number): number {
+  return total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
+}
+
 const TABS: Array<{ id: LibraryTab; labelKey: MessageKey; icon: typeof Heart }> = [
   { id: 'favourites', labelKey: 'library-tabFavourites', icon: Heart },
   { id: 'history', labelKey: 'library-tabHistory', icon: History },
   { id: 'queue', labelKey: 'library-tabQueue', icon: ListVideo },
-  { id: 'downloads', labelKey: 'library-tabDownloads', icon: Download },
   { id: 'offline', labelKey: 'library-tabOffline', icon: FolderDown },
 ];
 
-function progressPct(received: number, total: number): number {
-  return total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
-}
 
 export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPageProps) {
   const { t } = useI18n();
   const activeTab: LibraryTab = tab ?? 'favourites';
   const [library, setLibrary] = useState<LibraryState | null>(null);
-  const [tasks, setTasks] = useState<DownloadTask[]>([]);
   const [accountFavs, setAccountFavs] = useState<VideoSummary[]>([]);
   const [accountLoading, setAccountLoading] = useState(false);
   const [verification, setVerification] = useState(false);
@@ -60,13 +50,11 @@ export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPa
 
   const refreshLibrary = useCallback(async () => {
     if (!desktop) return;
-    const [lib, taskList, auth] = await Promise.all([
+    const [lib, auth] = await Promise.all([
       desktop.library.get().catch(() => null),
-      desktop.downloads.list().catch(() => [] as DownloadTask[]),
       desktop.auth.getState().catch(() => null),
     ]);
     if (lib) setLibrary(lib);
-    setTasks(taskList);
     setSignedIn(Boolean(auth?.user));
   }, [desktop]);
 
@@ -74,11 +62,9 @@ export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPa
     void refreshLibrary();
     if (!desktop) return;
     const offLibrary = desktop.on.libraryChanged((next) => setLibrary(next));
-    const offDownloads = desktop.on.downloadProgress((next) => setTasks(next));
     const offAuth = desktop.on.authChanged((next) => setSignedIn(Boolean(next.user)));
     return () => {
       offLibrary();
-      offDownloads();
       offAuth();
     };
   }, [desktop, refreshLibrary]);
@@ -298,29 +284,6 @@ export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPa
         </div>
       )}
 
-      {activeTab === 'downloads' && (
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <h2>{t('library-downloads')}</h2>
-            <button
-              type="button"
-              className={styles.textButton}
-              onClick={() => void desktop?.downloads.clearFinished().catch(() => undefined)}
-            >
-              {t('library-clearFinished')}
-            </button>
-          </div>
-          {tasks.length === 0 ? (
-            <p className={styles.empty}>{t('library-noDownloads')}</p>
-          ) : (
-            <ul className={styles.rows}>
-              {tasks.map((task) => (
-                <DownloadRow key={task.id} task={task} onOpenVideo={onOpenVideo} />
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
 
       {activeTab === 'offline' && (
         <div className={styles.section}>
@@ -341,72 +304,6 @@ export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPa
         </div>
       )}
     </section>
-  );
-}
-
-function DownloadRow({
-  task,
-  onOpenVideo,
-}: {
-  task: DownloadTask;
-  onOpenVideo: (videoId: number, url?: string) => void;
-}) {
-  const { t } = useI18n();
-  const desktop = window.desktop;
-  const pct = progressPct(task.receivedBytes, task.totalBytes);
-  const act = (fn: (id: string) => Promise<unknown>) => () => void fn(task.id).catch(() => undefined);
-
-  return (
-    <li className={styles.downloadLi}>
-      <button type="button" className={styles.row} onClick={() => onOpenVideo(task.videoId, task.pageUrl)}>
-        <MirrorImage src={task.thumbUrl} alt={task.title} className={styles.rowThumb} />
-        <span className={styles.downloadMain}>
-          <span className={styles.rowTitle}>{task.title}</span>
-          <span className={styles.downloadMeta}>
-            {task.status}
-            {task.status === 'downloading' && task.speedBps > 0
-              ? t('library-downloadSpeed', { speed: formatBytes(task.speedBps) })
-              : ''}
-            {task.status === 'downloading' && task.totalBytes > 0
-              ? t('library-downloadEta', { pct, eta: formatDuration(task.etaSeconds) })
-              : ''}
-            {task.status === 'failed' && task.error
-              ? t('library-downloadError', { error: task.error })
-              : ''}
-          </span>
-          <span className={styles.progressTrackStatic} aria-hidden>
-            <span className={styles.progressBar} style={{ width: `${pct}%` }} />
-          </span>
-        </span>
-      </button>
-      <span className={styles.rowActions}>
-        {task.status === 'downloading' && (
-          <button type="button" className={styles.iconButton} aria-label={t('library-pauseDownload')} onClick={act((id) => desktop!.downloads.pause(id))}>
-            <Pause size={15} aria-hidden />
-          </button>
-        )}
-        {task.status === 'paused' && (
-          <button type="button" className={styles.iconButton} aria-label={t('library-resumeDownload')} onClick={act((id) => desktop!.downloads.resume(id))}>
-            <Play size={15} aria-hidden />
-          </button>
-        )}
-        {(task.status === 'failed' || task.status === 'cancelled') && (
-          <button type="button" className={styles.iconButton} aria-label={t('library-retryDownload')} onClick={act((id) => desktop!.downloads.retry(id))}>
-            <RotateCcw size={15} aria-hidden />
-          </button>
-        )}
-        {(task.status === 'queued' || task.status === 'downloading' || task.status === 'paused') && (
-          <button type="button" className={styles.iconButton} aria-label={t('library-cancelDownload')} onClick={act((id) => desktop!.downloads.cancel(id))}>
-            <X size={15} aria-hidden />
-          </button>
-        )}
-        {task.status === 'completed' && (
-          <button type="button" className={styles.iconButton} aria-label={t('library-revealFile')} onClick={act((id) => desktop!.downloads.openFolder(id))}>
-            <FolderDown size={15} aria-hidden />
-          </button>
-        )}
-      </span>
-    </li>
   );
 }
 

@@ -8,7 +8,7 @@
  */
 import type { CatalogFeed, SortOption, TaxonomyKind } from '@shared/types';
 
-export type LibraryTab = 'favourites' | 'history' | 'queue' | 'downloads' | 'offline';
+export type LibraryTab = 'favourites' | 'history' | 'queue' | 'offline';
 
 export type Route =
   | { kind: 'dashboard' }
@@ -36,6 +36,7 @@ export type Route =
     }
   | { kind: 'video'; videoId: number; url?: string }
   | { kind: 'library'; tab?: LibraryTab }
+  | { kind: 'downloads' }
   | { kind: 'taxonomies'; taxonomyKind?: TaxonomyKind; page?: number; sortBy?: string }
   | { kind: 'settings'; section?: string };
 
@@ -73,6 +74,8 @@ export function routeKey(route: Route): string {
       return `video:${route.videoId}`;
     case 'library':
       return `library:${route.tab ?? 'favourites'}`;
+    case 'downloads':
+      return 'downloads';
     case 'taxonomies':
       return `taxonomies:${route.taxonomyKind ?? 'categories'}:${route.page ?? 1}:${route.sortBy ?? ''}`;
     case 'settings':

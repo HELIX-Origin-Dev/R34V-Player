@@ -133,9 +133,13 @@ async function scenario(cdp) {
     `[...document.querySelectorAll('[role="tab"]')].map((b) => b.textContent.trim())`
   );
   log.info(SCOPE, `library tabs: ${tabs.join(', ')}`);
-  for (const expected of ['Favourites', 'History', 'Queue', 'Downloads', 'Offline']) {
+  for (const expected of ['Favourites', 'History', 'Queue', 'Offline']) {
     check(tabs.some((t) => t.includes(expected)), `library tab: ${expected}`);
   }
+
+  await cdp.evaluate(`document.querySelector('button[aria-label="Downloads"]')?.click()`);
+  await waitFor(cdp, `document.querySelector('h1')?.textContent?.includes('Downloads') === true`, 'Downloads heading');
+  check(true, 'downloads route responded');
 
   await cdp.evaluate(`document.querySelector('button[aria-label="Settings"]')?.click()`);
   await waitFor(cdp, `document.querySelector('h1')?.textContent?.includes('Settings') === true`, 'Settings heading');

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Compass,
+  Download,
   LayoutDashboard,
   LayoutGrid,
   Library,
@@ -20,6 +21,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import PinLock from './components/PinLock';
 import WindowControls from './components/WindowControls';
 import CatalogPage from './pages/CatalogPage';
+import DownloadsPage from './pages/DownloadsPage';
 import DashboardPage from './pages/DashboardPage';
 import DiscoverPage from './pages/DiscoverPage';
 import LibraryPage from './pages/LibraryPage';
@@ -40,6 +42,7 @@ const DOCK_ITEMS: Array<{ kind: string; labelKey: MessageKey; icon: typeof Compa
   },
   { kind: 'taxonomies', labelKey: 'shell-nav-directory', icon: Tags, route: { kind: 'taxonomies' } },
   { kind: 'library', labelKey: 'shell-nav-library', icon: Library, route: { kind: 'library' } },
+  { kind: 'downloads', labelKey: 'library-tabDownloads', icon: Download, route: { kind: 'downloads' } },
   { kind: 'settings', labelKey: 'shell-nav-settings', icon: SettingsIcon, route: { kind: 'settings' } },
 ];
 
@@ -166,6 +169,7 @@ function Shell() {
             onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })}
             onOpenLibraryTab={(tab) => navigate({ kind: 'library', tab })}
             onOpenCatalog={(next) => navigate(next)}
+            onOpenDownloads={() => navigate({ kind: 'downloads' })}
           />
         )}
         {route.kind === 'discover' && (
@@ -200,6 +204,9 @@ function Shell() {
             onSelectTab={(tab) => replace({ kind: 'library', tab })}
             onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })}
           />
+        )}
+        {route.kind === 'downloads' && (
+          <DownloadsPage onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })} />
         )}
         {route.kind === 'taxonomies' && (
           <TaxonomiesPage

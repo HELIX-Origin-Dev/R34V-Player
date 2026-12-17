@@ -32,6 +32,7 @@ interface DashboardPageProps {
   onOpenVideo: (videoId: number, url?: string) => void;
   onOpenLibraryTab: (tab: LibraryTab) => void;
   onOpenCatalog: (route: Extract<Route, { kind: 'catalog' }>) => void;
+  onOpenDownloads: () => void;
 }
 
 /**
@@ -93,7 +94,7 @@ function StatCard({
   );
 }
 
-export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCatalog }: DashboardPageProps) {
+export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCatalog, onOpenDownloads }: DashboardPageProps) {
   const { t } = useI18n();
   const [library, setLibrary] = useState<LibraryState | null>(null);
   const [downloads, setDownloads] = useState<DownloadTask[]>([]);
@@ -234,7 +235,7 @@ export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCat
           icon={Download}
           label={t('dashboard-statActiveDownloads')}
           value={formatCount(activeDownloads.length)}
-          onClick={() => onOpenLibraryTab('downloads')}
+          onClick={() => onOpenDownloads()}
         />
         <StatCard
           icon={Shield}
@@ -334,12 +335,14 @@ export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCat
         </section>
 
         <section className={`${styles.panel} ${styles.panelDownloads}`} aria-label={t('dashboard-downloadsLabel')}>
-          {panelHeader(
-            <>
+          <div className={styles.panelHeader}>
+            <h2>
               <Download size={16} aria-hidden /> {t('dashboard-downloadsTitle')}
-            </>,
-            'downloads'
-          )}
+            </h2>
+            <button type="button" className={styles.linkButton} onClick={() => onOpenDownloads()}>
+              {t('common-viewAll')} <ArrowRight size={13} aria-hidden />
+            </button>
+          </div>
           {activeDownloads.length === 0 && recentDownloads.length === 0 ? (
             <EmptyState icon={Download}>{t('dashboard-downloadsEmpty')}</EmptyState>
           ) : (
