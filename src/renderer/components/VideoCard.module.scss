@@ -10,7 +10,7 @@
   padding: t.$space-1;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-gloss, t.$color-surface-hover;
   }
 
   &:focus-visible {
@@ -25,7 +25,8 @@
   border-radius: t.$radius-md;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  background-color: t.$color-surface;
+  background: t.$gradient-gloss, t.$color-surface;
+  box-shadow: t.$shadow-inset-bevel;
 }
 
 .thumb,
@@ -47,7 +48,8 @@
   left: t.$space-1;
   padding: 0.0625rem t.$space-1;
   border-radius: t.$radius-sm;
-  background-color: t.$color-accent;
+  background: t.$gradient-gloss, t.$color-accent;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
   font-size: 0.625rem;
   font-weight: t.$font-weight-bold;
@@ -61,7 +63,7 @@
   display: flex;
   padding: 0.125rem;
   border-radius: t.$radius-sm;
-  background-color: rgba(0, 0, 0, 0.55);
+  background: t.$gradient-gloss, rgba(0, 0, 0, 0.55);
   color: #fff;
 }
 
@@ -71,7 +73,7 @@
   bottom: t.$space-1;
   padding: 0.0625rem t.$space-1;
   border-radius: t.$radius-sm;
-  background-color: rgba(0, 0, 0, 0.55);
+  background: t.$gradient-gloss, rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: t.$font-size-xs;
   font-variant-numeric: tabular-nums;

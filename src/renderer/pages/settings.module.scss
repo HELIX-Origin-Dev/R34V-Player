@@ -53,9 +53,10 @@
 // ── Panels & rows ──────────────────────────────────────────────────────────
 .panel {
   padding: t.$space-4;
-  background-color: t.$color-bg-raised;
-  border: 1px solid t.$color-border;
+  background: t.$gradient-panel;
+  border: 1px solid t.$color-border-strong;
   border-radius: t.$radius-lg;
+  box-shadow: t.$shadow-inset-bevel;
   scroll-margin-top: t.$space-4;
 }
 
@@ -106,9 +107,10 @@
 .select {
   height: 2rem;
   padding-inline: t.$space-2;
-  border-radius: t.$radius-md;
-  border: 1px solid t.$color-border;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-strong;
   background-color: t.$color-surface;
+  box-shadow: t.$shadow-inset-pressed;
   color: t.$color-text;
   font-size: t.$font-size-sm;
 }
@@ -137,7 +139,7 @@
   gap: t.$space-1;
   height: 2rem;
   padding-inline: t.$space-3;
-  border-radius: t.$radius-md;
+  border-radius: t.$radius-sm;
   font-size: t.$font-size-sm;
   font-weight: t.$font-weight-semibold;
   white-space: nowrap;
@@ -147,44 +149,46 @@
   }
 }
 
-// Modern-XP buttons (org visual standard — installer .btn family):
-// gradient, deep/strong border, inset bevel + soft shadow, pressed sink.
+// Modern-XP buttons (softened Luna anatomy): gloss band over the
+// body gradient, deep border, strong inset top highlight; hover
+// lightens, pressed darkens + sinks (no translate).
 .primaryButton {
-  background: linear-gradient(180deg, t.$color-accent-hover, t.$color-accent);
+  background: t.$gradient-btn-primary;
   border: 1px solid t.$color-accent-deep;
-  box-shadow: t.$shadow-inset-bevel, t.$shadow-sm;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 
   &:hover:not(:disabled) {
-    background: linear-gradient(180deg, t.$color-accent-hover, t.$color-accent-hover);
+    background: t.$gradient-btn-primary-hover;
+    border-color: t.$color-accent-hover;
   }
 
   &:active:not(:disabled) {
+    background: t.$gradient-btn-primary;
     box-shadow: t.$shadow-inset-pressed;
-    transform: translateY(1px);
   }
 }
 
 .secondaryButton {
-  border: 1px solid t.$color-border-strong;
-  background: linear-gradient(180deg, t.$color-surface-hover, t.$color-surface);
-  box-shadow: t.$shadow-inset-bevel, t.$shadow-sm;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-text-muted;
 
   &:hover:not(:disabled) {
     border-color: t.$color-accent;
-    background: linear-gradient(180deg, t.$color-surface-hover, t.$color-accent-soft);
+    background: t.$gradient-btn-hover;
     color: t.$color-text;
   }
 
   &:active:not(:disabled) {
+    background: t.$gradient-btn-pressed;
     box-shadow: t.$shadow-inset-pressed;
-    transform: translateY(1px);
   }
 }
 
-// Toggle switch
+// Toggle switch — sunken track, raised gloss knob (modern-XP bevels)
 .toggle,
 .toggleOn {
   position: relative;
@@ -192,12 +196,13 @@
   height: 1.375rem;
   border-radius: t.$radius-full;
   background-color: t.$color-surface-active;
+  box-shadow: t.$shadow-inset-pressed;
   transition: background-color t.$duration-fast;
   flex: none;
 }
 
 .toggleOn {
-  background-color: t.$color-accent;
+  background: t.$gradient-gloss, t.$color-accent;
 }
 
 .toggleKnob {
@@ -207,7 +212,8 @@
   width: 1rem;
   height: 1rem;
   border-radius: t.$radius-full;
-  background-color: #fff;
+  background: t.$gradient-gloss-strong, #fff;
+  box-shadow: t.$shadow-inset-bevel;
   transition: transform t.$duration-fast;
 
   .toggleOn & {
@@ -233,9 +239,10 @@
     width: 8.5rem;
     height: 2rem;
     padding-inline: t.$space-2;
-    border-radius: t.$radius-md;
-    border: 1px solid t.$color-border;
+    border-radius: t.$radius-sm;
+    border: 1px solid t.$color-border-strong;
     background-color: t.$color-surface;
+    box-shadow: t.$shadow-inset-pressed;
     color: t.$color-text;
     letter-spacing: 0.12em;
   }
@@ -268,9 +275,10 @@
   input {
     height: 2.25rem;
     padding-inline: t.$space-3;
-    border-radius: t.$radius-md;
-    border: 1px solid t.$color-border;
+    border-radius: t.$radius-sm;
+    border: 1px solid t.$color-border-strong;
     background-color: t.$color-surface;
+    box-shadow: t.$shadow-inset-pressed;
     color: t.$color-text;
   }
 }
@@ -307,7 +315,8 @@
   padding: 0.1875rem t.$space-2;
   border-radius: t.$radius-full;
   border: 1px solid t.$color-danger;
-  background-color: rgba(248, 113, 113, 0.12);
+  background: t.$gradient-gloss, rgba(248, 113, 113, 0.12);
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-danger;
   font-size: t.$font-size-sm;
 }

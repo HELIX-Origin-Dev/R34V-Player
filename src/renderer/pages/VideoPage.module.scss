@@ -36,13 +36,21 @@
 
 .retryButton {
   padding: t.$space-2 t.$space-5;
-  border-radius: t.$radius-md;
-  background-color: t.$color-accent;
+  border-radius: t.$radius-sm;
+  background: t.$gradient-btn-primary;
+  border: 1px solid t.$color-accent-deep;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
   font-weight: t.$font-weight-semibold;
 
   &:hover {
-    background-color: t.$color-accent-hover;
+    background: t.$gradient-btn-primary-hover;
+    border-color: t.$color-accent-hover;
+  }
+
+  &:active {
+    background: t.$gradient-btn-primary;
+    box-shadow: t.$shadow-inset-pressed;
   }
 }
 
@@ -93,21 +101,27 @@
   height: 2.25rem;
   padding-inline: t.$space-3;
   border-radius: t.$radius-full;
-  border: 1px solid t.$color-border;
-  background-color: t.$color-surface;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-text-muted;
   font-size: t.$font-size-sm;
   font-weight: t.$font-weight-medium;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-btn-hover;
     color: t.$color-text;
+  }
+
+  &:active {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
   }
 }
 
 .actionActive {
   border-color: t.$color-accent;
-  background-color: t.$color-accent-soft;
+  background: t.$gradient-gloss, t.$color-accent-soft;
   color: t.$color-accent-text;
 }
 
@@ -157,7 +171,7 @@
   color: t.$color-text-subtle;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-btn-hover;
     color: t.$color-accent-text;
   }
 }
@@ -190,9 +204,10 @@
 
   textarea {
     padding: t.$space-2 t.$space-3;
-    border-radius: t.$radius-md;
-    border: 1px solid t.$color-border;
+    border-radius: t.$radius-sm;
+    border: 1px solid t.$color-border-strong;
     background-color: t.$color-surface;
+    box-shadow: t.$shadow-inset-pressed;
     color: t.$color-text;
     font: inherit;
     resize: vertical;
@@ -201,13 +216,21 @@
   button {
     align-self: flex-end;
     padding: t.$space-2 t.$space-4;
-    border-radius: t.$radius-md;
-    background-color: t.$color-accent;
+    border-radius: t.$radius-sm;
+    background: t.$gradient-btn-primary;
+    border: 1px solid t.$color-accent-deep;
+    box-shadow: t.$shadow-inset-bevel;
     color: t.$color-on-accent;
     font-weight: t.$font-weight-semibold;
 
     &:hover:not(:disabled) {
-      background-color: t.$color-accent-hover;
+      background: t.$gradient-btn-primary-hover;
+      border-color: t.$color-accent-hover;
+    }
+
+    &:active:not(:disabled) {
+      background: t.$gradient-btn-primary;
+      box-shadow: t.$shadow-inset-pressed;
     }
 
     &:disabled {
@@ -251,7 +274,7 @@
   height: 1.5rem;
   border-radius: t.$radius-full;
   object-fit: cover;
-  background-color: t.$color-surface;
+  background: t.$gradient-gloss, t.$color-surface;
 }
 
 .commentDate {
@@ -306,7 +329,7 @@
   text-align: left;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-gloss, t.$color-surface-hover;
   }
 }
 

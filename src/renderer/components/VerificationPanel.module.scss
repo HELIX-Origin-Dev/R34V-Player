@@ -26,12 +26,20 @@
 
 .button {
   padding: t.$space-2 t.$space-5;
-  border-radius: t.$radius-md;
-  background-color: t.$color-accent;
+  border-radius: t.$radius-sm;
+  background: t.$gradient-btn-primary;
+  border: 1px solid t.$color-accent-deep;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
   font-weight: t.$font-weight-semibold;
 
   &:hover {
-    background-color: t.$color-accent-hover;
+    background: t.$gradient-btn-primary-hover;
+    border-color: t.$color-accent-hover;
+  }
+
+  &:active {
+    background: t.$gradient-btn-primary;
+    box-shadow: t.$shadow-inset-pressed;
   }
 }

@@ -49,9 +49,10 @@
   width: 100%;
   height: 2rem;
   padding-inline: t.$space-6 t.$space-3;
-  border-radius: t.$radius-full;
-  border: 1px solid t.$color-border;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-strong;
   background-color: t.$color-surface;
+  box-shadow: t.$shadow-inset-pressed;
   color: t.$color-text;
   font-size: t.$font-size-sm;
 }
@@ -65,9 +66,10 @@
     appearance: none;
     height: 2rem;
     padding-inline: t.$space-3 t.$space-6;
-    border-radius: t.$radius-md;
-    border: 1px solid t.$color-border;
+    border-radius: t.$radius-sm;
+    border: 1px solid t.$color-border-strong;
     background-color: t.$color-surface;
+    box-shadow: t.$shadow-inset-pressed;
     color: t.$color-text;
     font-size: t.$font-size-sm;
   }
@@ -136,14 +138,21 @@
 .loadMore {
   align-self: center;
   padding: t.$space-2 t.$space-5;
-  border-radius: t.$radius-md;
-  border: 1px solid t.$color-border;
-  background-color: t.$color-surface;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-text;
   font-weight: t.$font-weight-medium;
 
   &:hover:not(:disabled) {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-btn-hover;
+    border-color: t.$color-accent;
+  }
+
+  &:active:not(:disabled) {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
   }
 
   &:disabled {

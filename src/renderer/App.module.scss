@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background-color: t.$color-bg;
+  background: t.$color-bg;
   color: t.$color-text;
 }
 
@@ -15,8 +15,9 @@
   gap: t.$space-2;
   height: t.$titlebar-height;
   padding-inline: t.$space-2;
-  background-color: t.$color-bg-raised;
-  border-bottom: 1px solid t.$color-border;
+  background: t.$gradient-bar-top;
+  box-shadow: inset 0 1px 0 t.$color-bar-edge-light, inset 0 -2px 0 t.$color-bar-edge-dark;
+  border-bottom: 1px solid t.$color-border-strong;
   -webkit-app-region: drag;
 
   button,
@@ -48,6 +49,7 @@
   display: flex;
   align-items: center;
   gap: t.$space-2;
+  font-family: t.$font-display;
   font-weight: t.$font-weight-semibold;
   white-space: nowrap;
 }
@@ -84,8 +86,9 @@
   justify-content: center;
   gap: t.$space-2;
   padding: t.$space-2;
-  background-color: t.$color-bg-raised;
-  border-top: 1px solid t.$color-border;
+  background: t.$gradient-bar-bottom;
+  box-shadow: inset 0 2px 0 t.$color-bar-edge-dark, inset 0 1px 0 t.$color-bar-edge-light;
+  border-top: 1px solid t.$color-border-strong;
 }
 
 .dockButton,
@@ -99,12 +102,25 @@
   color: t.$color-text-muted;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-btn-hover;
+    box-shadow: t.$shadow-inset-bevel;
     color: t.$color-text;
+  }
+
+  // Dock glyphs: soft-filled Lucide (XP taskbar glyphs were chunky
+  // filled shapes, not thin strokes).
+  svg {
+    fill: currentColor;
+    fill-opacity: 0.18;
   }
 }
 
 .dockActive {
-  background-color: t.$color-accent-soft;
+  background: t.$gradient-btn-pressed;
+  box-shadow: t.$shadow-inset-pressed;
   color: t.$color-accent-text;
+
+  svg {
+    fill-opacity: 0.38;
+  }
 }

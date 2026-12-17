@@ -33,8 +33,9 @@
   height: 19rem;
   border-radius: t.$radius-lg;
   overflow: hidden;
-  border: 1px solid t.$color-border;
+  border: 1px solid t.$color-border-strong;
   background-color: t.$color-surface;
+  box-shadow: t.$shadow-inset-bevel;
   flex: none;
 }
 
@@ -98,13 +99,21 @@
   gap: t.$space-2;
   margin-top: t.$space-2;
   padding: t.$space-2 t.$space-5;
-  border-radius: t.$radius-md;
-  background-color: t.$color-accent;
+  border-radius: t.$radius-sm;
+  background: t.$gradient-btn-primary;
+  border: 1px solid t.$color-accent-deep;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
   font-weight: t.$font-weight-semibold;
 
   &:hover {
-    background-color: t.$color-accent-hover;
+    background: t.$gradient-btn-primary-hover;
+    border-color: t.$color-accent-hover;
+  }
+
+  &:active {
+    background: t.$gradient-btn-primary;
+    box-shadow: t.$shadow-inset-pressed;
   }
 }
 
@@ -122,16 +131,16 @@
   align-items: center;
   gap: t.$space-3;
   padding: t.$space-4;
-  background-color: t.$color-bg-raised;
-  border: 1px solid t.$color-border;
+  background: t.$gradient-panel;
+  border: 1px solid t.$color-border-strong;
   border-radius: t.$radius-lg;
+  box-shadow: t.$shadow-inset-bevel;
   color: inherit;
   font: inherit;
   text-align: start;
 
   &:hover {
-    border-color: t.$color-border-strong;
-    background-color: t.$color-surface-hover;
+    border-color: t.$color-accent;
   }
 }
 
@@ -181,9 +190,10 @@
   display: flex;
   flex-direction: column;
   padding: t.$space-4;
-  background-color: t.$color-bg-raised;
-  border: 1px solid t.$color-border;
+  background: t.$gradient-panel;
+  border: 1px solid t.$color-border-strong;
   border-radius: t.$radius-lg;
+  box-shadow: t.$shadow-inset-bevel;
   overflow: hidden;
 }
 
@@ -322,7 +332,7 @@
   border-radius: t.$radius-md;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  background-color: t.$color-surface;
+  background: t.$gradient-gloss, t.$color-surface;
 }
 
 .tileThumb {
@@ -389,7 +399,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-gloss, t.$color-surface-hover;
   }
 }
 
@@ -398,8 +408,9 @@
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: t.$radius-sm;
-  border: 1px solid t.$color-border;
-  background: t.$color-surface;
+  border: 1px solid t.$color-border-strong;
+  background: t.$gradient-gloss, t.$color-surface;
+  box-shadow: t.$shadow-inset-bevel;
   flex: none;
 }
 
@@ -436,8 +447,9 @@
 .progressTrack {
   display: block;
   height: 4px;
-  border-radius: t.$radius-full;
+  border-radius: t.$radius-sm;
   background: t.$color-surface-active;
+  box-shadow: t.$shadow-inset-pressed;
   overflow: hidden;
   margin-top: 0.2rem;
 }
@@ -456,7 +468,7 @@
 .progressBar {
   display: block;
   height: 100%;
-  background: t.$color-accent;
+  background: t.$gradient-gloss, t.$color-accent;
 }
 
 // ── Discovery rails (Popular/Latest VideoCard grids) ───────────────────────
@@ -500,7 +512,7 @@
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: t.$radius-md;
-  background-color: t.$color-surface;
+  background: t.$gradient-gloss, t.$color-surface;
 }
 
 .offlineTitle {

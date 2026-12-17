@@ -24,16 +24,22 @@
   height: 2rem;
   padding-inline: t.$space-3;
   border-radius: t.$radius-full;
-  border: 1px solid t.$color-border;
-  background-color: t.$color-surface;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-text-muted;
   font-size: t.$font-size-sm;
   font-weight: t.$font-weight-semibold;
   white-space: nowrap;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-btn-hover;
     color: t.$color-text;
+  }
+
+  &:active {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
   }
 }
 
@@ -42,13 +48,14 @@
 }
 
 .btnActive {
-  background-color: t.$color-accent-soft;
+  background: t.$gradient-gloss, t.$color-accent-soft;
   border-color: t.$color-accent;
+  box-shadow: t.$shadow-inset-pressed;
   color: t.$color-accent-text;
 
   &:hover {
     color: t.$color-accent-text;
-    background-color: t.$color-accent-soft;
+    background: t.$gradient-gloss-strong, t.$color-accent-soft;
   }
 }
 
@@ -56,7 +63,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: t.$radius-full;
-  background-color: t.$color-accent;
+  background: t.$gradient-gloss, t.$color-accent;
 }
 
 .countBadge {
@@ -67,7 +74,8 @@
   height: 1.25rem;
   padding-inline: t.$space-1;
   border-radius: t.$radius-full;
-  background-color: t.$color-accent;
+  background: t.$gradient-gloss, t.$color-accent;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
   font-size: t.$font-size-xs;
   font-weight: t.$font-weight-bold;
@@ -87,8 +95,8 @@
   padding: t.$space-3;
   border-radius: t.$radius-lg;
   border: 1px solid t.$color-border-strong;
-  background-color: t.$color-bg-raised;
-  box-shadow: t.$shadow-lg;
+  background: t.$gradient-panel;
+  box-shadow: t.$shadow-inset-bevel, t.$shadow-lg;
 }
 
 .moreGroups {
@@ -124,7 +132,7 @@
   text-align: left;
 
   &:hover {
-    background-color: t.$color-surface-hover;
+    background: t.$gradient-gloss, t.$color-surface-hover;
     color: t.$color-text;
   }
 }
@@ -143,11 +151,14 @@
   flex: none;
   border-radius: t.$radius-sm;
   border: 1px solid t.$color-border-strong;
+  background-color: t.$color-surface;
+  box-shadow: t.$shadow-inset-pressed;
   color: t.$color-on-accent;
 
   .optionOn & {
-    background-color: t.$color-accent;
+    background: t.$gradient-gloss, t.$color-accent;
     border-color: t.$color-accent;
+    box-shadow: t.$shadow-inset-bevel;
   }
 }
 
@@ -164,9 +175,10 @@
 .searchInput {
   height: 2rem;
   padding-inline: t.$space-3;
-  border-radius: t.$radius-md;
-  border: 1px solid t.$color-border;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-strong;
   background-color: t.$color-surface;
+  box-shadow: t.$shadow-inset-pressed;
   color: t.$color-text;
   font-size: t.$font-size-sm;
 }
@@ -200,7 +212,8 @@
   padding: 0.1875rem t.$space-2;
   border-radius: t.$radius-full;
   border: 1px solid t.$color-accent;
-  background-color: t.$color-accent-soft;
+  background: t.$gradient-gloss, t.$color-accent-soft;
+  box-shadow: t.$shadow-inset-bevel;
   color: t.$color-accent-text;
   font-size: t.$font-size-sm;
 }
