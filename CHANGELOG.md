@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.1] - Unreleased
+
+### Fixed
+
+- **Installer engine (NSIS plugins, org standard):** LockedList gate — an update or uninstall attempted while R34V Player is running now aborts before any file is touched, with the locking instance named in the install log (previously files could be half-overwritten). WinShell shortcut stamping is wired in and activates automatically when the app sets an explicit runtime AppUserModelId (none today — shortcuts stay unstamped rather than carrying a mismatched ID).
+
 ## [0.4.0] - 2026-12-16
 
 Ground-up rebuild of R34V Player on the HELIX Electron standard (Windows/macOS/Linux): custom packager (no electron-builder), org-standard Setup installer (custom shell + NSIS engine), Browse filters bar, Fluent localisation infrastructure, and full native packaging on all three OSes — Windows installer, macOS DMG, Linux deb/AppImage/tarball.
