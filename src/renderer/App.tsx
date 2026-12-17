@@ -273,6 +273,7 @@ function Shell() {
           <DashboardPage
             onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })}
             onOpenLibraryTab={(tab) => navigate({ kind: 'library', tab })}
+            onOpenCatalog={(next) => navigate(next)}
           />
         )}
         {route.kind === 'discover' && (

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Installer engine (NSIS plugins, org standard):** LockedList gate — an update or uninstall attempted while R34V Player is running now aborts before any file is touched, with the locking instance named in the install log (previously files could be half-overwritten). WinShell shortcut stamping is wired in and activates automatically when the app sets an explicit runtime AppUserModelId (none today — shortcuts stay unstamped rather than carrying a mismatched ID).
 - **Shell standardization (org standard §6):** titlebar is now the standard 44px (`$titlebar-height` token, was 36px) and custom window-control buttons are the standard 38×28px (were 32×24px). The bottom bar already matched the standard metrics (53px, 44×36px buttons, 20px icons) and is unchanged.
 - **Faster startup:** auth vault/session restore no longer blocks window creation — the window paints after the store load alone and the signed-in state lands via the existing auth-changed broadcast.
+- **Dashboard discovery rails:** Popular (row of five) and Latest (ten) rails under the local panels, using the same backfilled catalog feeds as Discover (hard filter respected), each linking to its full catalog surface. Verification or fetch failure simply omits the rails.
 
 ## [0.4.0] - 2026-12-16
 

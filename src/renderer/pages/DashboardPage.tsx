@@ -4,6 +4,7 @@ import {
   Clock3,
   Database,
   Download,
+  Flame,
   FolderDown,
   Heart,
   History,
@@ -17,16 +18,20 @@ import type {
   CacheStats,
   DownloadTask,
   LibraryState,
+  VideoSummary,
 } from '@shared/types';
 import { formatBytes, formatCount, formatDuration } from '@shared/format';
+import { fetchBackfilled } from '../app/feedPaging';
 import { useI18n } from '../i18n/I18nProvider';
-import type { LibraryTab } from '../app/route';
+import type { LibraryTab, Route } from '../app/route';
 import MirrorImage from '../components/MirrorImage';
+import VideoCard from '../components/VideoCard';
 import styles from './DashboardPage.module.scss';
 
 interface DashboardPageProps {
   onOpenVideo: (videoId: number, url?: string) => void;
   onOpenLibraryTab: (tab: LibraryTab) => void;
+  onOpenCatalog: (route: Extract<Route, { kind: 'catalog' }>) => void;
 }
 
 /**
@@ -39,8 +44,10 @@ interface DashboardPageProps {
  * home screens: a hero resume banner, then wide 16:9 Continue Watching
  * tiles with play overlay + progress (Plex On Deck pattern), a distinct
  * Up Next rail (Jellyfin separation of resume vs next-up), downloads,
- * and recent offline. All data is local/bridge state (works
- * signed-out) and stays live via push events.
+ * recent offline, and Popular/Latest discovery rails (org dashboard
+ * pattern, same backfilled feeds Discover uses). Local data works
+ * signed-out and stays live via push events; discovery fetches are
+ * best-effort — failures or verification simply omit the rails.
  */
 function EmptyState({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
@@ -86,12 +93,14 @@ function StatCard({
   );
 }
 
-export default function DashboardPage({ onOpenVideo, onOpenLibraryTab }: DashboardPageProps) {
+export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCatalog }: DashboardPageProps) {
   const { t } = useI18n();
   const [library, setLibrary] = useState<LibraryState | null>(null);
   const [downloads, setDownloads] = useState<DownloadTask[]>([]);
   const [shield, setShield] = useState<AdShieldStats | null>(null);
   const [cache, setCache] = useState<CacheStats | null>(null);
+  const [popular, setPopular] = useState<VideoSummary[]>([]);
+  const [latest, setLatest] = useState<VideoSummary[]>([]);
 
   useEffect(() => {
     const desktop = window.desktop;
@@ -112,6 +121,20 @@ export default function DashboardPage({ onOpenVideo, onOpenLibraryTab }: Dashboa
     void desktop.api
       .getCacheStats()
       .then((v) => !cancelled && setCache(v))
+      .catch(() => undefined);
+    // Discovery rails: same backfilled feeds Discover uses (hard
+    // filter respected client-side). Verification/failure omits them.
+    void fetchBackfilled((p) => desktop.api.getCatalog({ feed: 'most-popular', page: p }), 5, {
+      maxPages: 3,
+    })
+      .then((res) => {
+        if (!cancelled && !res.verificationRequired) setPopular(res.items);
+      })
+      .catch(() => undefined);
+    void fetchBackfilled((p) => desktop.api.getCatalog({ feed: 'latest', page: p }), 10)
+      .then((res) => {
+        if (!cancelled && !res.verificationRequired) setLatest(res.items);
+      })
       .catch(() => undefined);
 
     const offDownloads = desktop.on.downloadProgress((tasks) => setDownloads(tasks));
@@ -381,6 +404,58 @@ export default function DashboardPage({ onOpenVideo, onOpenLibraryTab }: Dashboa
           )}
         </section>
       </div>
+
+      {popular.length > 0 && (
+        <section aria-label={t('discover-popular')}>
+          <div className={styles.panelHeader}>
+            <h2>
+              <Flame size={16} aria-hidden /> {t('discover-popular')}
+            </h2>
+            <button
+              type="button"
+              className={styles.linkButton}
+              onClick={() => onOpenCatalog({ kind: 'catalog', feed: 'most-popular' })}
+            >
+              {t('common-viewAll')} <ArrowRight size={13} aria-hidden />
+            </button>
+          </div>
+          <div className={styles.railGrid}>
+            {popular.map((video) => (
+              <VideoCard
+                key={video.id}
+                video={video}
+                onOpen={(v) => onOpenVideo(v.id, v.url)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {latest.length > 0 && (
+        <section aria-label={t('discover-latest')}>
+          <div className={styles.panelHeader}>
+            <h2>
+              <Clock3 size={16} aria-hidden /> {t('discover-latest')}
+            </h2>
+            <button
+              type="button"
+              className={styles.linkButton}
+              onClick={() => onOpenCatalog({ kind: 'catalog', feed: 'latest' })}
+            >
+              {t('common-viewAll')} <ArrowRight size={13} aria-hidden />
+            </button>
+          </div>
+          <div className={styles.railGrid}>
+            {latest.map((video) => (
+              <VideoCard
+                key={video.id}
+                video={video}
+                onOpen={(v) => onOpenVideo(v.id, v.url)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }

@@ -459,6 +459,21 @@
   background: t.$color-accent;
 }
 
+// ── Discovery rails (Popular/Latest VideoCard grids) ───────────────────────
+.railGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: t.$space-3 t.$space-2;
+
+  @media (max-width: 56rem) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (max-width: 36rem) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 // ── Recent Offline cover grid ──────────────────────────────────────────────
 .offlineGrid {
   display: grid;
