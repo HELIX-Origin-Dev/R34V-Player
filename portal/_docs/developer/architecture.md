@@ -111,4 +111,4 @@ the branding kit.
 ## Related
 
 - [Build & Packaging](/developer/build-and-packaging/) — pipeline, packager, installer.
-- [Building & Checking](/developer/building-and-testing/) — lanes and CI.
+- [Testing & CI](/developer/testing-and-ci/) — lanes and CI.

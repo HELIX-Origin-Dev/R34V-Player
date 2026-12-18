@@ -90,4 +90,4 @@ releases so Authenticode/SmartScreen reputation accumulates.
 ## Related
 
 - [Architecture](/developer/architecture/)
-- [Building & Checking](/developer/building-and-testing/)
+- [Testing & CI](/developer/testing-and-ci/)

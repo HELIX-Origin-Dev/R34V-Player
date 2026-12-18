@@ -1,7 +1,7 @@
 ---
-title: "Building & Checking"
+title: "Testing & CI"
 description: "Dev loop, the native check lanes, CDP boot smoke, Linux VM verification, and how the lab CI gate fits together."
-slug: "developer/building-and-testing"
+slug: "developer/testing-and-ci"
 category: "Developer"
 weight: 4
 ---
