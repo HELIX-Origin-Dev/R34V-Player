@@ -18,6 +18,7 @@ weight: 1
 
 - Windows 10 or later (64-bit)
 - macOS and Linux builds are produced by the same pipeline (DMG / `.deb` + tarball) — see the repository releases for your platform
+- **Android 8.0+ (API 26+):** standalone Capacitor APK (`r34v-player-android.apk`) with offline Range-streaming video playback and touch player controls
 
 ## Install (Windows)
 
@@ -47,5 +48,9 @@ If R34V Player is already installed, Setup detects the existing version and show
 - **Hard filtering** — Settings → Hard filtering mutes unwanted content client-side before it reaches the grid, and can sync with your account filters on the site.
 - **Downloads** — queue videos from the player page; downloads land in the folder chosen in Settings and play from the offline library without a network.
 - **Transcoding (optional)** — FFmpeg is built into the app; enabling it in Settings → Playback lets the player handle formats Chromium cannot play natively.
+
+## Install (Android)
+
+Download `r34v-player-android.apk` from GitHub Releases and sideload it on Android 8.0+. The standalone mobile app includes a 5-tab mobile bottom dock with top Catalog/Directory switching, bottom-sheet Catalog filters, hardware-backed AndroidKeyStore privacy PIN storage, resumable offline MP4 downloads with local HTTP `Range` (`206`) playback, and an isolated in-app browser session when interactive site login is needed.
 
 More documentation pages are being rebuilt alongside the app — see the repository README for the current feature reference.

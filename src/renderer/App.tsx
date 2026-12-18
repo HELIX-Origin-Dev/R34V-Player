@@ -15,6 +15,7 @@ import { I18nProvider, useI18n } from './i18n/I18nProvider';
 import type { MessageKey } from './i18n/index';
 import { routeKey, type Route } from './app/route';
 import { restoreScrollPosition, saveScrollPosition } from './app/scrollMemory';
+import { useIsMobile } from './app/useIsMobile';
 import { useRoute } from './app/useRoute';
 import BossScreen from './components/BossScreen';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -46,10 +47,27 @@ const DOCK_ITEMS: Array<{ kind: string; labelKey: MessageKey; icon: typeof Compa
   { kind: 'settings', labelKey: 'shell-nav-settings', icon: SettingsIcon, route: { kind: 'settings' } },
 ];
 
-function dockActiveKind(route: Route): string {
+const MOBILE_DOCK_ITEMS: Array<{ kind: string; labelKey: MessageKey; icon: typeof Compass; route: Route }> = [
+  { kind: 'dashboard', labelKey: 'shell-nav-dashboard', icon: LayoutDashboard, route: { kind: 'dashboard' } },
+  { kind: 'catalog', labelKey: 'shell-nav-catalog', icon: LayoutGrid, route: { kind: 'catalog', feed: 'latest' } },
+  { kind: 'library', labelKey: 'shell-nav-library', icon: Library, route: { kind: 'library' } },
+  { kind: 'downloads', labelKey: 'library-tabDownloads', icon: Download, route: { kind: 'downloads' } },
+  { kind: 'settings', labelKey: 'shell-nav-settings', icon: SettingsIcon, route: { kind: 'settings' } },
+];
+
+const BROWSE_SEGMENTS: Array<{ kind: 'discover' | 'catalog' | 'taxonomies'; labelKey: MessageKey; route: Route }> = [
+  { kind: 'discover', labelKey: 'shell-nav-discover', route: { kind: 'discover' } },
+  { kind: 'catalog', labelKey: 'shell-nav-catalog', route: { kind: 'catalog', feed: 'latest' } },
+  { kind: 'taxonomies', labelKey: 'shell-nav-directory', route: { kind: 'taxonomies' } },
+];
+
+function dockActiveKind(route: Route, mobile: boolean): string {
   switch (route.kind) {
     case 'video':
       return 'catalog';
+    case 'discover':
+    case 'taxonomies':
+      return mobile ? 'catalog' : route.kind;
     default:
       return route.kind;
   }
@@ -65,6 +83,7 @@ function resolveTheme(scheme: AppSettings['colorScheme'] | undefined): 'dark' | 
 
 function Shell() {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
   const { route, navigate, replace, back, canBack } = useRoute();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -130,7 +149,10 @@ function Shell() {
     );
   }
 
-  const activeKind = dockActiveKind(route);
+  const activeKind = dockActiveKind(route, isMobile);
+  const dockItems = isMobile ? MOBILE_DOCK_ITEMS : DOCK_ITEMS;
+  const showBrowseSwitcher =
+    isMobile && (route.kind === 'discover' || route.kind === 'catalog' || route.kind === 'taxonomies');
 
   return (
     <div className={styles.shell} data-sfw={settings?.sfwBlurThumbnails ? 'true' : undefined}>
@@ -162,6 +184,25 @@ function Shell() {
             in Library. Only brand, back, and window controls here. */}
         {info?.windowControls === 'custom' && <WindowControls />}
       </header>
+
+      {showBrowseSwitcher && (
+        <nav className={styles.mobileSegmentBar} aria-label={t('shell-nav-catalog')}>
+          {BROWSE_SEGMENTS.map((seg) => {
+            const active = route.kind === seg.kind;
+            return (
+              <button
+                key={seg.kind}
+                type="button"
+                className={active ? styles.mobileSegmentActive : styles.mobileSegment}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => navigate(seg.route)}
+              >
+                {t(seg.labelKey)}
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       <main ref={mainRef} className={styles.main} onScroll={onMainScroll}>
         {route.kind === 'dashboard' && (
@@ -218,8 +259,8 @@ function Shell() {
         {route.kind === 'settings' && <SettingsPage section={route.section} />}
       </main>
 
-      <nav className={styles.dock} aria-label={t('shell-primaryNav')}>
-        {DOCK_ITEMS.map((item) => {
+      <nav className={`${styles.dock} ${isMobile ? styles.dockMobile : ''}`} aria-label={t('shell-primaryNav')}>
+        {dockItems.map((item) => {
           const Icon = item.icon;
           const active = activeKind === item.kind;
           return (
@@ -233,6 +274,7 @@ function Shell() {
               onClick={() => navigate(item.route)}
             >
               <Icon size={20} aria-hidden />
+              {isMobile && <span className={styles.dockLabel}>{t(item.labelKey)}</span>}
             </button>
           );
         })}

@@ -306,3 +306,30 @@
   display: flex;
   gap: t.$space-1;
 }
+
+@media (max-width: 640px) {
+  .page {
+    padding: t.$space-3;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .tab,
+  .tabActive {
+    flex-shrink: 0;
+    min-height: 2.5rem;
+  }
+
+  .iconButton {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}

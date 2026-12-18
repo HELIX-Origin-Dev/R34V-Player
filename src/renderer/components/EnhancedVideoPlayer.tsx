@@ -266,6 +266,7 @@ export default function EnhancedVideoPlayer({
       <video
         ref={videoRef}
         className={styles.video}
+        playsInline
         src={mediaUrl ?? undefined}
         poster={detail.posterUrl || undefined}
         onClick={togglePlay}

@@ -192,3 +192,27 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+@media (max-width: 640px) {
+  .controls {
+    padding: t.$space-2;
+  }
+
+  .controlRow {
+    flex-wrap: wrap;
+    row-gap: t.$space-1;
+  }
+
+  .controlButton {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .volume {
+    display: none;
+  }
+
+  .selectLabel select {
+    min-height: 2.5rem;
+  }
+}

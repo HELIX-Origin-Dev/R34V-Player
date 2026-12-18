@@ -11,8 +11,8 @@
 ; engine writes its entry under the SAME key (single entry in
 ; Settings > Apps, legacy uninstaller superseded in place).
 ;
-; Build-defined constants (makensis -D): VERSION, WINLAYOUT, OUTFILE,
-; SIZEKB (estimated install size, KB).
+; Build-defined constants (makensis -D): VERSION, APP_PUBLISHER,
+; WINLAYOUT, OUTFILE, SIZEKB (estimated install size, KB).
 ;
 ; Optional NSIS plugins (ELECTRON-STANDARDS.md §15, adopted org-wide):
 ; scripts/build/installer.mjs resolves the machine plugin tool dir at
@@ -33,6 +33,10 @@
 ; runtime identity. Apps with no explicit runtime ID pass no define
 ; and shortcuts stay unstamped (Windows derives identity itself) —
 ; never stamp an ID the running app does not also claim.
+
+!ifndef APP_PUBLISHER
+  !define APP_PUBLISHER "HELIX Origin"
+!endif
 
 Unicode true
 Name "R34V Player"
@@ -169,11 +173,18 @@ Section "Main" SEC_MAIN
   StrCpy $0 "Creating shortcuts"
   Call LogLine
   SetShellVarContext current
-  CreateDirectory "$SMPROGRAMS\R34V Player"
-  CreateShortcut "$SMPROGRAMS\R34V Player\R34V Player.lnk" "$INSTDIR\R34V Player.exe" "" "$INSTDIR\R34V Player.exe" 0
+  CreateDirectory "$SMPROGRAMS\${APP_PUBLISHER}"
+  CreateShortcut "$SMPROGRAMS\${APP_PUBLISHER}\R34V Player.lnk" "$INSTDIR\R34V Player.exe" "" "$INSTDIR\R34V Player.exe" 0
   ${If} $DesktopTask == "1"
     CreateShortcut "$DESKTOP\R34V Player.lnk" "$INSTDIR\R34V Player.exe" "" "$INSTDIR\R34V Player.exe" 0
   ${EndIf}
+  ; Clean up legacy per-app Start Menu folder from earlier releases
+  ; so upgrades never leave duplicate shortcuts behind.
+!ifdef WINSHELL_PLUGIN_DIR
+  WinShell::UninstShortcut "$SMPROGRAMS\R34V Player\R34V Player.lnk"
+!endif
+  Delete "$SMPROGRAMS\R34V Player\R34V Player.lnk"
+  RMDir "$SMPROGRAMS\R34V Player"
   ; WinShell: stamp the shortcuts with the runtime AppUserModelId so
   ; taskbar grouping, pinned icons, and notifications resolve to this
   ; app (only compiled in when the build defines APP_AUMID — see the
@@ -181,7 +192,7 @@ Section "Main" SEC_MAIN
 !ifdef APP_AUMID
 !ifdef WINSHELL_PLUGIN_DIR
   ClearErrors
-  WinShell::SetLnkAUMI "$SMPROGRAMS\R34V Player\R34V Player.lnk" "${APP_AUMID}"
+  WinShell::SetLnkAUMI "$SMPROGRAMS\${APP_PUBLISHER}\R34V Player.lnk" "${APP_AUMID}"
   ${If} ${Errors}
     StrCpy $0 "WARNING: could not stamp AppUserModelId on the Start Menu shortcut"
     Call LogLine
@@ -201,7 +212,7 @@ Section "Main" SEC_MAIN
   Call LogLine
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "DisplayName" "R34V Player"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "Publisher" "HELIX Origin"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "Publisher" "${APP_PUBLISHER}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "UninstallString" '"$INSTDIR\Uninstall R34V Player.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$UninstallKey" "QuietUninstallString" '"$INSTDIR\Uninstall R34V Player.exe" /S'
@@ -278,9 +289,12 @@ Section Uninstall
 !ifdef APP_AUMID
   WinShell::UninstAppUserModelId "${APP_AUMID}"
 !endif
+  WinShell::UninstShortcut "$SMPROGRAMS\${APP_PUBLISHER}\R34V Player.lnk"
   WinShell::UninstShortcut "$SMPROGRAMS\R34V Player\R34V Player.lnk"
   WinShell::UninstShortcut "$DESKTOP\R34V Player.lnk"
 !endif
+  Delete "$SMPROGRAMS\${APP_PUBLISHER}\R34V Player.lnk"
+  RMDir "$SMPROGRAMS\${APP_PUBLISHER}"
   Delete "$SMPROGRAMS\R34V Player\R34V Player.lnk"
   RMDir "$SMPROGRAMS\R34V Player"
   Delete "$DESKTOP\R34V Player.lnk"

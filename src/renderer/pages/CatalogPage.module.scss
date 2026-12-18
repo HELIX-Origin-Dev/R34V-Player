@@ -163,3 +163,24 @@
 .loadMore {
   margin-top: t.$space-2;
 }
+
+@media (max-width: 640px) {
+  .page {
+    padding: t.$space-3;
+  }
+
+  .controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .searchForm {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .searchInput,
+  .sortLabel select {
+    min-height: 2.5rem;
+  }
+}

@@ -85,6 +85,13 @@
   animation: spin 1s linear infinite;
 }
 
+@media (max-width: 640px) {
+  .page {
+    padding: t.$space-3;
+    gap: t.$space-4;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

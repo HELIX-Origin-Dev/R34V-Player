@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">R34V Player</string>
+    <string name="title_activity_main">R34V Player</string>
+    <string name="package_name">com.helixorigin.r34vplayer</string>
+    <string name="custom_url_scheme">com.helixorigin.r34vplayer</string>
+</resources>

@@ -244,3 +244,42 @@
     color: t.$color-danger;
   }
 }
+
+@media (max-width: 640px) {
+  .bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .btnMain,
+  .btn,
+  .btnActive {
+    min-height: 2.5rem;
+    flex-shrink: 0;
+  }
+
+  .popover {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-width: 0;
+    max-width: none;
+    max-height: 75vh;
+    overflow-y: auto;
+    border-radius: t.$radius-lg t.$radius-lg 0 0;
+    padding: t.$space-4;
+    padding-bottom: calc(#{t.$space-4} + var(--safe-bottom));
+  }
+
+  .searchInput {
+    min-height: 2.75rem;
+  }
+}

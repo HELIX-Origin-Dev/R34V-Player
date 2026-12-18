@@ -43,9 +43,9 @@ removes files inside your designated library folders.
 - **SFW blur** — thumbnails blur until hovered, for shoulder-surfing
   safety on shared screens.
 - **AdShield** — session-wide blocking of ad/popunder requests with a
-  curated hard-rules floor plus the EasyList/EasyPrivacy engine. The
-  top-bar shield pill shows live block counts; toggling is one click
-  in Settings → Privacy. CDN media requests get synthesized referers
+  curated hard-rules floor plus the EasyList/EasyPrivacy engine. Live
+  block counts appear on the Dashboard, and toggling is one click in
+  Settings → Privacy. CDN media requests get synthesized referers
   so legitimate streams keep working while trackers don't.
 
 ## What never leaves the device

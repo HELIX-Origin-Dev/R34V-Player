@@ -364,3 +364,27 @@
   color: t.$color-text-subtle;
   flex: none;
 }
+
+@media (max-width: 640px) {
+  .page {
+    padding: t.$space-3;
+  }
+
+  .controls {
+    width: 100%;
+  }
+
+  .filterField {
+    flex: 1;
+    min-width: 0;
+
+    input {
+      width: 100%;
+      min-height: 2.5rem;
+    }
+  }
+
+  .sortLabel select {
+    min-height: 2.5rem;
+  }
+}

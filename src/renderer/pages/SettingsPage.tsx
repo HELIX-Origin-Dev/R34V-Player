@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { FolderOpen, Loader2, LogOut, RefreshCw } from 'lucide-react';
 import {
   SUPPORTED_LOCALES,
+  type AppInfo,
   type AppSettings,
   type AuthState,
   type ColorScheme,
@@ -29,8 +30,10 @@ export default function SettingsPage({ section }: { section?: string }) {
   const { t } = useI18n();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [authState, setAuthState] = useState<AuthState | null>(null);
+  const [info, setInfo] = useState<AppInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const desktop = window.desktop;
+  const isMobileNative = info?.platform === 'android' || info?.platform === 'ios';
 
   useEffect(() => {
     if (!desktop) {
@@ -38,6 +41,10 @@ export default function SettingsPage({ section }: { section?: string }) {
       return;
     }
     let cancelled = false;
+    void desktop.app
+      .getInfo()
+      .then((v) => !cancelled && setInfo(v))
+      .catch(() => undefined);
     void desktop.settings
       .get()
       .then((v) => !cancelled && setSettings(v))
@@ -166,24 +173,28 @@ export default function SettingsPage({ section }: { section?: string }) {
           <Row label={t('settings-autoplayNext')} hint={t('settings-autoplayNextHint')}>
             <Toggle label={t('settings-autoplayNext')} checked={settings.autoplayNext} onChange={(v) => void patch({ autoplayNext: v })} />
           </Row>
-          <Row label={t('settings-ffmpeg')} hint={t('settings-ffmpegHint')}>
-            <Toggle label={t('settings-ffmpeg')} checked={settings.ffmpegEnabled} onChange={(v) => void patch({ ffmpegEnabled: v })} />
-          </Row>
+          {!isMobileNative && (
+            <Row label={t('settings-ffmpeg')} hint={t('settings-ffmpegHint')}>
+              <Toggle label={t('settings-ffmpeg')} checked={settings.ffmpegEnabled} onChange={(v) => void patch({ ffmpegEnabled: v })} />
+            </Row>
+          )}
         </Panel>
 
         <Panel title={t('settings-downloads')} id="settings-downloads" className={styles.colHalf}>
-          <Row label={t('settings-downloadFolder')}>
-            <span className={styles.inlineControls}>
-              <TextField
-                label={t('settings-downloadFolder')}
-                value={settings.downloadsDir}
-                onCommit={(v) => void patch({ downloadsDir: v })}
-              />
-              <button type="button" className={styles.secondaryButton} onClick={() => void pickDownloadsDir()}>
-                <FolderOpen size={14} aria-hidden /> {t('settings-browse')}
-              </button>
-            </span>
-          </Row>
+          {!isMobileNative && (
+            <Row label={t('settings-downloadFolder')}>
+              <span className={styles.inlineControls}>
+                <TextField
+                  label={t('settings-downloadFolder')}
+                  value={settings.downloadsDir}
+                  onCommit={(v) => void patch({ downloadsDir: v })}
+                />
+                <button type="button" className={styles.secondaryButton} onClick={() => void pickDownloadsDir()}>
+                  <FolderOpen size={14} aria-hidden /> {t('settings-browse')}
+                </button>
+              </span>
+            </Row>
+          )}
           <Row label={t('settings-concurrent')} hint={t('settings-concurrentHint')}>
             <select
               className={styles.select}
@@ -204,27 +215,35 @@ export default function SettingsPage({ section }: { section?: string }) {
           <Row label={t('settings-sfwBlur')} hint={t('settings-sfwBlurHint')}>
             <Toggle label={t('settings-sfwBlur')} checked={settings.sfwBlurThumbnails} onChange={(v) => void patch({ sfwBlurThumbnails: v })} />
           </Row>
-          <Row label={t('settings-adshield')} hint={t('settings-adshieldHint')}>
-            <Toggle label={t('settings-adshield')} checked={settings.adshieldEnabled} onChange={(v) => void patch({ adshieldEnabled: v })} />
-          </Row>
-          <Row label={t('settings-bossKey')} hint={t('settings-bossKeyHint')}>
-            <Toggle label={t('settings-bossKey')} checked={settings.bossKeyEnabled} onChange={(v) => void patch({ bossKeyEnabled: v })} />
-          </Row>
+          {!isMobileNative && (
+            <>
+              <Row label={t('settings-adshield')} hint={t('settings-adshieldHint')}>
+                <Toggle label={t('settings-adshield')} checked={settings.adshieldEnabled} onChange={(v) => void patch({ adshieldEnabled: v })} />
+              </Row>
+              <Row label={t('settings-bossKey')} hint={t('settings-bossKeyHint')}>
+                <Toggle label={t('settings-bossKey')} checked={settings.bossKeyEnabled} onChange={(v) => void patch({ bossKeyEnabled: v })} />
+              </Row>
+            </>
+          )}
           <PinPanel enabled={settings.privacyPinEnabled} />
-          <Row label={t('settings-devLogging')} hint={t('settings-devLoggingHint')}>
-            <LogLevelSelect
-              label={t('settings-devLoggingLabel')}
-              value={settings.devLogLevel}
-              onChange={(v) => void patch({ devLogLevel: v })}
-            />
-          </Row>
-          <Row label={t('settings-prodLogging')} hint={t('settings-prodLoggingHint')}>
-            <LogLevelSelect
-              label={t('settings-prodLoggingLabel')}
-              value={settings.prodLogLevel}
-              onChange={(v) => void patch({ prodLogLevel: v })}
-            />
-          </Row>
+          {!isMobileNative && (
+            <>
+              <Row label={t('settings-devLogging')} hint={t('settings-devLoggingHint')}>
+                <LogLevelSelect
+                  label={t('settings-devLoggingLabel')}
+                  value={settings.devLogLevel}
+                  onChange={(v) => void patch({ devLogLevel: v })}
+                />
+              </Row>
+              <Row label={t('settings-prodLogging')} hint={t('settings-prodLoggingHint')}>
+                <LogLevelSelect
+                  label={t('settings-prodLoggingLabel')}
+                  value={settings.prodLogLevel}
+                  onChange={(v) => void patch({ prodLogLevel: v })}
+                />
+              </Row>
+            </>
+          )}
         </Panel>
 
         <HardFilterPage

@@ -13,7 +13,8 @@
   display: flex;
   align-items: center;
   gap: t.$space-2;
-  height: t.$titlebar-height;
+  min-height: calc(#{t.$titlebar-height} + var(--safe-top));
+  padding-top: var(--safe-top);
   padding-inline: t.$space-2;
   background: t.$gradient-bar-top;
   box-shadow: inset 0 1px 0 t.$color-bar-edge-light, inset 0 -2px 0 t.$color-bar-edge-dark;
@@ -72,6 +73,35 @@
 
 
 
+// ── Mobile Browse Segmented Switcher ───────────────────────────────────────
+.mobileSegmentBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: t.$space-1;
+  padding: t.$space-1 t.$space-2;
+  background: t.$color-bg-raised;
+  border-bottom: 1px solid t.$color-border;
+}
+
+.mobileSegment,
+.mobileSegmentActive {
+  min-height: 2.375rem;
+  border-radius: t.$radius-sm;
+  font-size: t.$font-size-xs;
+  font-weight: t.$font-weight-semibold;
+  color: t.$color-text-muted;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: t.$space-2;
+}
+
+.mobileSegmentActive {
+  background: t.$gradient-btn-pressed;
+  box-shadow: t.$shadow-inset-pressed;
+  color: t.$color-accent-text;
+}
+
 // ── Main ───────────────────────────────────────────────────────────────────
 .main {
   flex: 1;
@@ -86,9 +116,16 @@
   justify-content: center;
   gap: t.$space-2;
   padding: t.$space-2;
+  padding-bottom: calc(#{t.$space-2} + var(--safe-bottom));
   background: t.$gradient-bar-bottom;
   box-shadow: inset 0 2px 0 t.$color-bar-edge-dark, inset 0 1px 0 t.$color-bar-edge-light;
   border-top: 1px solid t.$color-border-strong;
+}
+
+.dockMobile {
+  justify-content: space-around;
+  gap: t.$space-1;
+  padding: t.$space-1 t.$space-1 calc(#{t.$space-1} + var(--safe-bottom));
 }
 
 .dockButton,
@@ -100,6 +137,16 @@
   height: 2.25rem;
   border-radius: t.$radius-md;
   color: t.$color-text-muted;
+
+  .dockMobile & {
+    flex: 1 1 0;
+    width: auto;
+    height: auto;
+    min-height: 3rem;
+    flex-direction: column;
+    gap: 0.1875rem;
+    padding: 0.25rem 0.125rem;
+  }
 
   &:hover {
     background: t.$gradient-btn-hover;
@@ -113,6 +160,15 @@
     fill: currentColor;
     fill-opacity: 0.18;
   }
+}
+
+.dockLabel {
+  font-size: 0.6875rem;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dockActive {

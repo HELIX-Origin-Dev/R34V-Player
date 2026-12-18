@@ -46,6 +46,7 @@ Outputs per OS (in `build/app/`):
 | Windows | unpacked payload (embedded by the Setup installer) |
 | macOS | `R34V-Player-<version>-macos-<arch>.dmg` (unsigned) |
 | Linux | `r34v-player_<version>_<arch>.deb`, `r34v-player-<version>-x86_64.AppImage`, `r34v-player-<version>-linux-<arch>.tar.gz` |
+| Android | `r34v-player-android.apk` via `scripts/build/android.mjs --apk` (`@capacitor/android` universal APK; release signing gated behind `ANDROID_KEYSTORE_*` org secrets) |
 
 The Linux AppImage is staged AppDir → `appimagetool` (resolved via
 `APPIMAGETOOL` env, local `build/tools/` cache, then latest-release /

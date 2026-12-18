@@ -45,29 +45,29 @@ network); CI proves the same surfaces via build lanes instead.
 
 ## Linux verification (VM)
 
-Every packaging-affecting change also runs on real Linux in the test
-VM (`D:\VMs\linux-dev\vm.mjs`): start → wait → run the lane → stop.
+Every packaging-affecting change also runs on real Linux in a headless
+Linux VM: start → wait → run the lane → stop.
 The VM caught, among other things, the glibc/musl dependency-closure
 bug and exercises deb/AppImage/tarball production end-to-end. macOS
-cannot be virtualized locally (Apple licensing) — its proof is the
-CI/release macOS legs.
+cannot be virtualized locally (Apple licensing) — macOS remains a
+supported source-build target (`npm run package` on macOS).
 
 ## CI (org test lab)
 
-`.github/workflows/ci.yml` is a thin caller into the lab's reusable
-`test-matrix.yml`. Branch/PR pushes run `profile: electron`
-(validation only: install → global suite → typecheck → lint on
-Windows/macOS/Linux), path-scoped to `src/**`, `scripts/**`, and
-root config files — docs/portal-only pushes skip app CI entirely.
-Packaging is dispatched, not triggered: when a `v*` tag is pushed,
-the release workflow passes the tag to `ci.yml` as its dispatch
-ref, and that tag-ref dispatch runs `profile: electron-package`
-(the full gate plus build, packaging, and the signed Windows
-installer), uploading per-OS artifacts. The release workflow
-reuses those artifacts by SHA (probe job) and only builds itself
-when no dispatched CI run produced artifacts for the release
-commit — packaging happens exactly once, at release scope. The lab must be pushed **before**
-app repos, since their workflows consume `test-matrix@main`.
+`.github/workflows/ci.yml` is a thin caller into the org test lab's
+reusable `test-matrix.yml` with `profile: electron` (validation-only on
+Windows and Linux: install → global suite → typecheck → lint),
+path-scoped to `src/**`, `scripts/**`, and root config files —
+docs/portal-only pushes skip app CI entirely, and branch/PR CI never
+builds or packages.
+
+Release packaging runs in the publish-first combined
+`.github/workflows/release.yml` workflow: pushing a `v*` tag publishes
+the GitHub release immediately with changelog-rendered notes and preset
+platform slots, then parallel per-platform packaging jobs (Windows +
+Linux, x64 + arm64) build and attach version-free assets as each
+platform completes, backed by the schedule-only hourly
+`.github/workflows/release-scan.yml` to backfill any absent legs.
 
 ## Related
 

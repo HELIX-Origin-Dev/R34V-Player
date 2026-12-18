@@ -527,3 +527,22 @@
   color: t.$color-text-subtle;
   font-size: t.$font-size-xs;
 }
+
+@media (max-width: 640px) {
+  .page {
+    padding: t.$space-3;
+    gap: t.$space-4;
+  }
+
+  .hero {
+    height: 14rem;
+  }
+
+  .heroBody {
+    padding: t.$space-3;
+  }
+
+  .heroTitle {
+    font-size: t.$font-size-xl;
+  }
+}

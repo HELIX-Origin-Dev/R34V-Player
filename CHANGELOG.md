@@ -4,7 +4,15 @@ All notable changes to **R34V Player** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- **Standalone Android app (Capacitor):** builds standalone universal Android APKs via `@capacitor/android` (`com.helixorigin.r34vplayer`) sharing `src/shared/kvsParser.ts` with desktop, adding `HelixSecureStoragePlugin` (AndroidKeyStore AES-256-GCM + salted PBKDF2-SHA256 PIN), `HelixSafeBrowserPlugin` (isolated interactive session), `HelixDownloadsPlugin` + `HelixOfflineWebViewClient` (resumable `.part` downloads and HTTP `Range` `206 Partial Content` local MP4 playback), 5-tab mobile navigation with top Catalog/Directory switcher and bottom-sheet `BrowseFilters`, and automated APK build/attach jobs in `release.yml` and `release-scan.yml` (release signing gated behind `ANDROID_KEYSTORE_*` org secrets).
+
+### Changed
+
+- **Start Menu shortcuts:** Windows Setup installs the Start Menu shortcut under the publisher folder (`HELIX Origin\R34V Player.lnk`) instead of a standalone per-app folder, and cleans up legacy per-app Start Menu shortcuts on upgrade and uninstall.
 
 ## [0.5.3] - 2026-12-18
 
