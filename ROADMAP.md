@@ -27,7 +27,7 @@ top-bar/dock/pills shell.
 | 6 — Packaging + Setup-shell installer | ✅ complete & verified (`HELIX Origin\R34V Player` Start Menu folder in `0.6.0`) |
 | 7 — Docs alignment & portal | ✅ portal docs & branding synced |
 | 8 — Standalone Android app (Capacitor) | ✅ complete & verified (foundation, Keystore storage, SafeBrowser WebView, offline HTTP Range MP4 streaming & downloads, mobile UI consolidation, APK release job) |
-| 9 — Standalone iOS app (Capacitor + AltStore / IPA) | 📋 planned next |
+| 9 — Standalone iOS app (Capacitor + AltStore / IPA managers) | 📋 planned for a future release (unsigned/re-signable `.ipa` compatible with AltStore, SideStore, and non-jailbreak App Store IPA managers; optional signing gated behind org secrets) |
 
 ---
 
