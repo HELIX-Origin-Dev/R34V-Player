@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-18
+
+### Fixed
+
+- **Title-bar icon refreshed:** `src/renderer/assets/app-icon.png` was the pre-regeneration mark — re-copied from the current branding kit (256px dark) so the title bar shows the new play/filmstrip artwork.
+- **MirrorImage final-failure placeholder + hover previews:** after the fallback source fails too, a transparent pixel is swapped in instead of the broken-image glyph; the seek-bar hover preview now renders through MirrorImage (failed frames degrade cleanly instead of flashing a broken glyph).
+- **Bounded quit flush:** pending store/cache writes now settle (max 3s) before exit instead of racing process shutdown; background writers can never hang the quit.
+- **Installer first launch:** the single-file setup stub now shows a splash while the one-time payload extraction runs and keeps the extraction cache under `%LOCALAPPDATA%\HELIX-Origin\` instead of `%TEMP%` (survives temp cleanup, so repeat launches stay instant).
+
 ## [0.5.2] - 2026-12-18
 
 ### Changed

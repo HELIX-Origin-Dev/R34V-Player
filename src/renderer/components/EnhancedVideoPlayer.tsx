@@ -14,6 +14,7 @@ import {
 import type { VideoDetail, VideoSource } from '@shared/types';
 import { formatDuration } from '@shared/format';
 import { useI18n } from '../i18n/I18nProvider';
+import MirrorImage from './MirrorImage';
 import styles from './EnhancedVideoPlayer.module.scss';
 
 interface EnhancedVideoPlayerProps {
@@ -341,10 +342,9 @@ export default function EnhancedVideoPlayer({
           onMouseLeave={() => setHoverRatio(null)}
         >
           {hoverPreview && hoverRatio !== null && (
-            <img
+            <MirrorImage
               src={hoverPreview}
               alt=""
-              aria-hidden
               className={styles.hoverPreview}
               style={{ left: `${hoverRatio * 100}%` }}
             />

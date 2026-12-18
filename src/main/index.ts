@@ -240,7 +240,6 @@ if (!app.requestSingleInstanceLock()) {
     app.on('will-quit', () => {
       offSettingsBroadcast();
       offLibraryBroadcast();
-      void store.flushAll();
     });
 
     const cache = new PersistentCache(store.dirs.cacheDir);
@@ -299,7 +298,6 @@ if (!app.requestSingleInstanceLock()) {
       settings: { hardFilter: () => store.getSettings().hardFilter },
     });
     app.on('will-quit', () => {
-      void cache.flush().catch(() => undefined);
       void parser.dispose().catch(() => undefined);
     });
 
@@ -391,6 +389,22 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     registerIpcHandlers({ store, client, cache, shield, auth, proxy, downloads });
+
+    // Bounded quit flush (shared pattern): pending store/cache writes
+    // settle before exit, but background writers can never hang the
+    // quit — the 3s deadline wins and the second app.quit() passes
+    // the guard.
+    let quitFlushed = false;
+    app.on('will-quit', (event) => {
+      if (quitFlushed) return;
+      event.preventDefault();
+      quitFlushed = true;
+      const deadline = new Promise((resolve) => setTimeout(resolve, 3000));
+      void Promise.race([
+        Promise.allSettled([store.flushAll(), cache.flush()]),
+        deadline,
+      ]).finally(() => app.quit());
+    });
 
     // Deny every web permission on the default session: the app never needs
     // camera/mic/notifications/clipboard-read/etc. Session-level handlers
