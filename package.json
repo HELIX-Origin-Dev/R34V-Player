@@ -1,7 +1,7 @@
 {
   "name": "r34v-player",
   "productName": "R34V Player",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Ad-free desktop video client: catalog browsing, stream-proxy playback, hard filtering, and an offline MP4 library",
   "homepage": "https://r34v-player.helix-origin.club/",

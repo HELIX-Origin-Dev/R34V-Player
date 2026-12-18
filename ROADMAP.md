@@ -24,10 +24,11 @@ top-bar/dock/pills shell.
 | 3 — Renderer | ✅ done (2026-12-15; i18n infrastructure incl. Fluent English catalogue) |
 | 4 — Brand assets (global branding kit) | 🔶 icons in; installer/banner art copied in at Phase 6/docs |
 | 5 — Verification via org test lab (no per-repo suite) | 🔶 gate = §19 lanes |
-| 6 — Packaging + Setup-shell installer | ✅ complete & verified (`HELIX Origin\R34V Player` Start Menu folder in `0.6.0`) |
-| 7 — Docs alignment & portal | ✅ portal docs & branding synced |
+| 6 — Packaging + Setup-shell installer | ✅ Windows publisher-subfolder Start Menu (`0.6.0`); **Option 1 split extraction + Welcome prep progress + Electron-runtime cache complete locally** |
+| 7 — Docs alignment & portal | ✅ portal docs & branding synced; **portal table wrapping/sizing fix complete locally** |
 | 8 — Standalone Android app (Capacitor) | ✅ complete & verified (foundation, Keystore storage, SafeBrowser WebView, offline HTTP Range MP4 streaming & downloads, mobile UI consolidation, APK release job) |
 | 9 — Standalone iOS app (Capacitor + AltStore / IPA managers) | 📋 planned for a future release (unsigned/re-signable `.ipa` compatible with AltStore, SideStore, and non-jailbreak App Store IPA managers; optional signing gated behind org secrets) |
+| Maintenance & CI / Portal Queue | ✅ completed locally (split installer Option 1 + Welcome prep · portal table wrapping · failure-issue error logs + bounded autofix PR) |
 
 ---
 
@@ -402,6 +403,14 @@ code.
 - [ ] `@capacitor/ios` platform setup (`ios/` with minimal re-signable entitlements so free Apple ID / personal-team signing works cleanly).
 - [ ] Native Swift plugins mirroring Android capabilities (Keychain secure storage, `WKURLSchemeHandler` with HTTP `Range` `206 Partial Content` offline MP4 streaming, interactive `WKWebView` SafeBrowser session sharing, `UIActivityViewController` / Files export).
 - [ ] Automated CI `.ipa` packaging (`Payload/<App>.app/`, unsigned/re-signable by default with optional signing gated behind org secrets) compatible with AltStore, SideStore, and non-jailbreak App Store IPA managers, plus HTTPS AltStore source JSON metadata.
+
+---
+
+## Maintenance Queue (completed locally 2026-12-18)
+
+- [x] **Split installer extraction, Welcome prep progress & Electron runtime cache (Option 1):** updated `scripts/build/installer.mjs`, `src/installer/launcher/Launcher.cs`, `src/installer/main.cjs`, `src/installer/preload.js`, and `src/installer/renderer/*` so `embedded.zip` caches by Electron runtime stamp across releases, `app.asar` refreshes in place, `engine.exe` extracts in the background/on demand with live progress on the Welcome page gating `Next` until ready, and splash copy reflects runtime caching.
+- [x] **Portal table row/column wrapping fix:** updated `portal/_sass/content.scss` and `portal/scripts/build-pages.mjs` (`.prose-table-wrap`, header `nowrap`, natural word wrapping) so table rows/columns size cleanly across the portal site.
+- [x] **Release workflow failure-issue error logs & bounded autofix PR:** updated `.github/workflows/release.yml` and `.github/workflows/release-scan.yml` to capture actual failed job/step error snippets in tracking issues and trigger bounded safe autofix PR attempts (manual maintainer approval required; auto-merge disabled; breaking fixes auto-rejected).
 
 ---
 

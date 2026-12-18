@@ -69,11 +69,7 @@ Three pieces, one portable exe (~300 MB unsigned verification builds):
    (`HELIX_INSTALL_DRYRUN=1`) resolves + logs the target, exits 0, and
    mutates nothing — verification always uses dry-run mode, never a
    real install to a scratch dir (zero-mutation rule).
-3. **C# launcher** — extracts the payload zip, launches the shell,
-   and passes silent-mode flags (`/S`, `/DIR=`, `/LOG=`) through to
-   the engine via the same env transport. A module-scope argv check
-   disables hardware acceleration before app-ready in silent mode
-   (calling it later hangs).
+3. **C# launcher & split extraction** — embeds three split resources (`embedded.zip` Electron runtime keyed by `runtimeStamp`, `app.asar` installer UI keyed by `appStamp`, and `engine.exe` keyed by `engineStamp`), caches the Electron runtime under `%LOCALAPPDATA%\HELIX-Origin\R34V Player Setup\runtime-<runtimeStamp>\` across app updates on the same Electron version, refreshes `app.asar` in place, launches the Setup window immediately, unpacks `engine.exe` with live progress shown on the Welcome page (gating `Next` until ready), and passes silent-mode flags (`/S`, `/DIR=`, `/LOG=`) through to the engine via the same env transport. A module-scope argv check disables hardware acceleration before app-ready in silent mode (calling it later hangs).
 
 Signing (`--sign`): osslsigncode with the repo-local gitignored
 `signing/certs/` copy (CI uses the org secret instead). The app
