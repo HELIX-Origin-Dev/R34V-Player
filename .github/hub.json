@@ -1,6 +1,7 @@
 {
   "exclude": false,
   "display_name": "R34V Player",
+  "abbreviation": "R34VP",
   "category": "Apps",
   "fallback_description": "Ad-free cross-platform desktop client with an enhanced HTML5 video player, progressive stream proxy, two-layer hard-filtering, account sync, and offline MP4 library for rule34video.com.",
   "featured": true,
