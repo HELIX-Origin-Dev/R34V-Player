@@ -75,6 +75,7 @@ function defaultSettings(dirs: AppDirectories): StoredSettings {
     locale: 'en',
     downloadsDir: dirs.downloadsDir,
     preferredQuality: '720p',
+    offlinePlaybackMode: 'in-app',
     autoplayNext: true,
     defaultLoop: false,
     defaultVolume: 0.8,
@@ -127,6 +128,11 @@ export function normaliseSettings(raw: unknown, dirs: AppDirectories): StoredSet
     locale: pickOneOf(s.locale, SUPPORTED_LOCALES, defaults.locale),
     downloadsDir: asString(s.downloadsDir, defaults.downloadsDir) || defaults.downloadsDir,
     preferredQuality: asString(s.preferredQuality, defaults.preferredQuality) || defaults.preferredQuality,
+    offlinePlaybackMode: pickOneOf(
+      s.offlinePlaybackMode,
+      ['in-app', 'system'] as const,
+      defaults.offlinePlaybackMode
+    ),
     autoplayNext: asBoolean(s.autoplayNext, defaults.autoplayNext),
     defaultLoop: asBoolean(s.defaultLoop, defaults.defaultLoop),
     defaultVolume: Math.min(1, Math.max(0, asNumber(s.defaultVolume, defaults.defaultVolume))),

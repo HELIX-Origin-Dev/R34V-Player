@@ -12,7 +12,7 @@ export type LibraryTab = 'favourites' | 'history' | 'queue' | 'offline';
 
 export type Route =
   | { kind: 'dashboard' }
-  | { kind: 'discover' }
+  | { kind: 'discover'; page?: number }
   | {
       kind: 'catalog';
       feed: CatalogFeed;
@@ -46,7 +46,7 @@ export function routeKey(route: Route): string {
     case 'dashboard':
       return 'dashboard';
     case 'discover':
-      return 'discover';
+      return `discover:${route.page ?? 1}`;
     case 'catalog': {
       const parts = [
         'catalog',

@@ -37,6 +37,8 @@ import type {
   PlaylistSummary,
   PrepareStreamRequest,
   QueueItem,
+  R34vFeedPageRequest,
+  R34vFeedPageResponse,
   SubscribeKind,
   TaxonomyKind,
   TaxonomyResult,
@@ -78,6 +80,7 @@ export const IpcChannel = {
 
   api: {
     catalog: 'api:catalog',
+    feedPage: 'api:feedPage',
     detail: 'api:detail',
     taxonomies: 'api:taxonomies',
     suggestTaxonomy: 'api:suggestTaxonomy',
@@ -119,6 +122,8 @@ export const IpcChannel = {
     clearFinished: 'download:clearFinished',
     list: 'download:list',
     openFolder: 'download:openFolder',
+    openFile: 'download:openFile',
+    openOfflineFolder: 'download:openOfflineFolder',
     offlineList: 'download:offlineList',
     deleteOffline: 'download:deleteOffline',
   },
@@ -176,6 +181,7 @@ export interface DesktopBridge {
 
   api: {
     getCatalog: (query: CatalogQuery) => Promise<CatalogResult>;
+    getFeedPage: (req: R34vFeedPageRequest) => Promise<R34vFeedPageResponse>;
     getVideoDetail: (videoUrlOrId: string | number) => Promise<VideoDetail>;
     getTaxonomies: (
       kind: TaxonomyKind,
@@ -240,6 +246,8 @@ export interface DesktopBridge {
     clearFinished: () => Promise<void>;
     list: () => Promise<DownloadTask[]>;
     openFolder: (taskId: string) => Promise<void>;
+    openFile: (videoId: number) => Promise<void>;
+    openOfflineFolder: (videoId: number) => Promise<void>;
     getOfflineLibrary: () => Promise<OfflineVideoItem[]>;
     deleteOffline: (videoId: number) => Promise<OfflineVideoItem[]>;
   };

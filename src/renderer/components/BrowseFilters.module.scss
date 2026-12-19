@@ -183,6 +183,67 @@
   font-size: t.$font-size-sm;
 }
 
+.durationPanel {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-3;
+}
+
+.durationCustom {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  padding-top: t.$space-3;
+  border-top: 1px solid t.$color-border;
+}
+
+.durationInputs {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+}
+
+.durationInput {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  height: 2rem;
+  padding-inline: t.$space-2;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-strong;
+  background-color: t.$color-surface;
+  box-shadow: t.$shadow-inset-pressed;
+  color: t.$color-text;
+  font-size: t.$font-size-sm;
+  font-variant-numeric: tabular-nums;
+}
+
+.durationSep {
+  color: t.$color-text-subtle;
+  font-size: t.$font-size-sm;
+}
+
+.durationApply {
+  align-self: flex-end;
+  height: 2rem;
+  padding-inline: t.$space-3;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-accent;
+  background: t.$gradient-gloss, t.$color-accent;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-on-accent;
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-semibold;
+
+  &:hover {
+    background: t.$gradient-gloss-strong, t.$color-accent-hover;
+  }
+
+  &:active {
+    box-shadow: t.$shadow-inset-pressed;
+  }
+}
+
 .hint {
   margin: 0;
   color: t.$color-text-subtle;

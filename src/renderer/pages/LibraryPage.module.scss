@@ -107,7 +107,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   gap: t.$space-3;
 }
 
@@ -120,11 +120,18 @@
   flex-direction: column;
   gap: t.$space-1;
   width: 100%;
+  height: 100%;
   text-align: left;
-  border-radius: t.$radius-md;
-  padding: t.$space-1;
+  border-radius: t.$radius-lg;
+  border: 1px solid t.$color-border-strong;
+  background: t.$gradient-panel;
+  box-shadow: t.$shadow-inset-bevel;
+  padding: t.$space-2;
+  overflow: hidden;
+  transition: border-color t.$duration-fast t.$ease-standard;
 
   &:hover {
+    border-color: t.$color-accent;
     background: t.$gradient-gloss, t.$color-surface-hover;
   }
 }
@@ -297,9 +304,207 @@
   min-width: 0;
 }
 
+.downloadStatsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: t.$space-3;
+}
+
+.downloadStatCard {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  padding: t.$space-3;
+  border-radius: t.$radius-lg;
+  border: 1px solid t.$color-border-strong;
+  background: t.$gradient-panel;
+  box-shadow: t.$shadow-inset-bevel;
+}
+
+.downloadStatIcon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: t.$radius-md;
+  background: t.$gradient-gloss, t.$color-accent-soft;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-accent-text;
+  flex: none;
+}
+
+.downloadStatBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: t.$font-size-lg;
+    font-weight: t.$font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  span {
+    color: t.$color-text-subtle;
+    font-size: t.$font-size-xs;
+  }
+}
+
+.downloadToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  flex-wrap: wrap;
+
+  .tabs {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+
+.downloadBulkActions {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  flex-wrap: wrap;
+}
+
+.downloadCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: t.$radius-lg;
+  border: 1px solid t.$color-border-strong;
+  background: t.$gradient-panel;
+  box-shadow: t.$shadow-inset-bevel;
+  overflow: hidden;
+  transition: border-color t.$duration-fast t.$ease-standard;
+
+  &:hover {
+    border-color: t.$color-accent;
+  }
+}
+
+.downloadCardOpen {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 2px solid t.$color-accent;
+    outline-offset: -2px;
+  }
+}
+
+.downloadThumbWrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: t.$gradient-gloss, t.$color-surface;
+  border-bottom: 1px solid t.$color-border;
+}
+
+.downloadThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.downloadBadge {
+  position: absolute;
+  top: t.$space-1;
+  left: t.$space-1;
+  padding: 0.0625rem t.$space-1;
+  border-radius: t.$radius-sm;
+  background: t.$gradient-gloss, t.$color-accent;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-on-accent;
+  font-size: 0.625rem;
+  font-weight: t.$font-weight-bold;
+  letter-spacing: 0.04em;
+}
+
+.downloadStatusBadge {
+  position: absolute;
+  top: t.$space-1;
+  right: t.$space-1;
+  padding: 0.0625rem t.$space-1;
+  border-radius: t.$radius-sm;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: t.$font-weight-semibold;
+  text-transform: capitalize;
+  font-variant-numeric: tabular-nums;
+
+  &[data-status='completed'] {
+    background: t.$color-success;
+    color: #08120c;
+  }
+
+  &[data-status='failed'] {
+    background: t.$color-danger;
+    color: #fff;
+  }
+}
+
+.downloadProgressOverlay {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 0.25rem;
+  background-color: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.downloadBody {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  padding: t.$space-2;
+  min-width: 0;
+}
+
+.downloadTitle {
+  font-size: t.$font-size-sm;
+  font-weight: t.$font-weight-medium;
+  line-height: t.$line-height-tight;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(t.$font-size-sm * t.$line-height-tight * 2);
+}
+
+.downloadStats {
+  color: t.$color-text-muted;
+  font-size: t.$font-size-xs;
+  font-variant-numeric: tabular-nums;
+}
+
 .downloadMeta {
   color: t.$color-text-subtle;
   font-size: t.$font-size-xs;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.downloadCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: t.$space-1;
+  padding: 0 t.$space-2 t.$space-2;
 }
 
 .rowActions {

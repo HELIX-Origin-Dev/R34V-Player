@@ -97,10 +97,10 @@ export class VerificationChallengeError extends Error {
   }
 }
 
-export const CATALOG_CACHE_TTL = { memoryTtlMs: 5 * 60_000, diskTtlMs: 60 * 60_000 };
-export const DETAIL_CACHE_TTL = { memoryTtlMs: 30 * 60_000, diskTtlMs: 24 * 60 * 60_000 };
-export const TAXONOMY_CACHE_TTL = { memoryTtlMs: 30 * 60_000, diskTtlMs: 12 * 60 * 60_000 };
-export const ACCOUNT_CACHE_TTL = { memoryTtlMs: 5 * 60_000, diskTtlMs: 60 * 60_000 };
+export const CATALOG_CACHE_TTL = { memoryTtlMs: 10 * 60_000, diskTtlMs: 6 * 60 * 60_000 };
+export const DETAIL_CACHE_TTL = { memoryTtlMs: 30 * 60_000, diskTtlMs: 7 * 24 * 60 * 60_000 };
+export const TAXONOMY_CACHE_TTL = { memoryTtlMs: 30 * 60_000, diskTtlMs: 7 * 24 * 60 * 60_000 };
+export const ACCOUNT_CACHE_TTL = { memoryTtlMs: 10 * 60_000, diskTtlMs: 60 * 60_000 };
 
 function emptyPagination(currentPage: number): PaginationInfo {
   return { currentPage, totalPages: currentPage, hasNext: false, hasPrev: currentPage > 1 };
@@ -421,8 +421,38 @@ export class R34vClient {
     videoId: number,
     like: boolean
   ): Promise<{ ok: boolean; message?: string }> {
-    const res = await this.postKvsAction({ action: 'rate', video_id: videoId, vote: like ? 5 : 0 });
-    return { ok: res.status !== 'failure', message: res.message };
+    // Verified against live rule34video.com `kvs.min.js` (2026-12-18):
+    // `.rate-like` (`data-vote="5"`) and `.rate-dislike` (`vote=0`) POST to
+    // the video URL with `?mode=async&format=json` and a double-submit
+    // `csrf_token` cookie + form field.
+    const csrfToken =
+      Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    const body = new URLSearchParams({
+      action: 'rate',
+      video_id: String(videoId),
+      vote: like ? '5' : '0',
+      csrf_token: csrfToken,
+    });
+    const text = await this.fetchAuthText(
+      `${SITE_BASE_URL}/video/${videoId}/?mode=async&format=json`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          Cookie: `csrf_token=${csrfToken}`,
+          Referer: `${SITE_BASE_URL}/video/${videoId}/`,
+        },
+        body: body.toString(),
+      }
+    );
+    this.invalidateCatalogCache();
+    try {
+      const res = JSON.parse(text) as { status?: string; message?: string };
+      return { ok: res.status !== 'failure', message: res.message };
+    } catch {
+      return { ok: true };
+    }
   }
 
   async toggleFavorite(videoId: number, add: boolean): Promise<{ ok: boolean }> {

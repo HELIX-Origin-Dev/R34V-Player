@@ -8,6 +8,7 @@ import {
   type ColorScheme,
   type HardFilterSettings,
   type LogLevel,
+  type OfflinePlaybackMode,
   type SupportedLocale,
 } from '@shared/types';
 import { useI18n } from '../i18n/I18nProvider';
@@ -174,9 +175,24 @@ export default function SettingsPage({ section }: { section?: string }) {
             <Toggle label={t('settings-autoplayNext')} checked={settings.autoplayNext} onChange={(v) => void patch({ autoplayNext: v })} />
           </Row>
           {!isMobileNative && (
-            <Row label={t('settings-ffmpeg')} hint={t('settings-ffmpegHint')}>
-              <Toggle label={t('settings-ffmpeg')} checked={settings.ffmpegEnabled} onChange={(v) => void patch({ ffmpegEnabled: v })} />
-            </Row>
+            <>
+              <Row label={t('settings-offlinePlayback')} hint={t('settings-offlinePlaybackHint')}>
+                <select
+                  className={styles.select}
+                  value={settings.offlinePlaybackMode}
+                  aria-label={t('settings-offlinePlayback')}
+                  onChange={(e) =>
+                    void patch({ offlinePlaybackMode: e.target.value as OfflinePlaybackMode })
+                  }
+                >
+                  <option value="in-app">{t('settings-offlineInApp')}</option>
+                  <option value="system">{t('settings-offlineSystem')}</option>
+                </select>
+              </Row>
+              <Row label={t('settings-ffmpeg')} hint={t('settings-ffmpegHint')}>
+                <Toggle label={t('settings-ffmpeg')} checked={settings.ffmpegEnabled} onChange={(v) => void patch({ ffmpegEnabled: v })} />
+              </Row>
+            </>
           )}
         </Panel>
 

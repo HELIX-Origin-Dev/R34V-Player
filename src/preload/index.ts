@@ -49,6 +49,7 @@ const IpcChannel = {
 
   api: {
     catalog: 'api:catalog',
+    feedPage: 'api:feedPage',
     detail: 'api:detail',
     taxonomies: 'api:taxonomies',
     suggestTaxonomy: 'api:suggestTaxonomy',
@@ -90,6 +91,8 @@ const IpcChannel = {
     clearFinished: 'download:clearFinished',
     list: 'download:list',
     openFolder: 'download:openFolder',
+    openFile: 'download:openFile',
+    openOfflineFolder: 'download:openOfflineFolder',
     offlineList: 'download:offlineList',
     deleteOffline: 'download:deleteOffline',
   },
@@ -149,6 +152,7 @@ const bridge: DesktopBridge = {
 
   api: {
     getCatalog: (query) => invoke(IpcChannel.api.catalog, { query }),
+    getFeedPage: (req) => invoke(IpcChannel.api.feedPage, req),
     getVideoDetail: (videoUrlOrId: string | number) =>
       invoke(IpcChannel.api.detail, { videoUrlOrId }),
     getTaxonomies: (kind, page?: number, sortBy?: string) =>
@@ -209,6 +213,9 @@ const bridge: DesktopBridge = {
     clearFinished: () => invoke(IpcChannel.downloads.clearFinished),
     list: () => invoke(IpcChannel.downloads.list),
     openFolder: (taskId: string) => invoke(IpcChannel.downloads.openFolder, { taskId }),
+    openFile: (videoId: number) => invoke(IpcChannel.downloads.openFile, { videoId }),
+    openOfflineFolder: (videoId: number) =>
+      invoke(IpcChannel.downloads.openOfflineFolder, { videoId }),
     getOfflineLibrary: () => invoke(IpcChannel.downloads.offlineList),
     deleteOffline: (videoId: number) => invoke(IpcChannel.downloads.deleteOffline, { videoId }),
   },

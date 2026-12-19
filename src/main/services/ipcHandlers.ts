@@ -21,12 +21,15 @@ import type {
   EnqueueDownloadRequest,
   PrepareStreamRequest,
   QueueItem,
+  R34vFeedPageRequest,
   SubscribeKind,
   TaxonomyKind,
 } from '../../shared/types';
 import { getPlatform } from '../platform';
 import type { LocalStore } from './store';
 import { VerificationChallengeError, type R34vClient } from './r34vClient';
+import type { R34vFeedEngine } from './r34vFeedEngine';
+import type { BrowserFetchTransport } from './browserApiEngine';
 import type { PersistentCache } from './apiCache';
 import type { AdShieldService } from './adblocker';
 import type { AuthService } from './authService';
@@ -153,9 +156,17 @@ function registerLibraryHandlers(store: LocalStore): void {
 
 // ── Catalog API ───────────────────────────────────────────────────────────
 
-function registerCatalogHandlers(client: R34vClient, cache: PersistentCache): void {
+function registerCatalogHandlers(
+  client: R34vClient,
+  feedEngine: R34vFeedEngine,
+  cache: PersistentCache
+): void {
   ipcMain.handle(IpcChannel.api.catalog, (_event, payload: { query: CatalogQuery }) =>
     client.getCatalog(payload?.query ?? { feed: 'home' })
+  );
+
+  ipcMain.handle(IpcChannel.api.feedPage, (_event, req: R34vFeedPageRequest) =>
+    feedEngine.getFeedPage(req)
   );
 
   ipcMain.handle(
@@ -208,13 +219,29 @@ function registerAdShieldHandlers(shield: AdShieldService, store: LocalStore): v
 
 // ── Auth & account ────────────────────────────────────────────────────────
 
-function registerAuthHandlers(auth: AuthService, client: R34vClient): void {
+function registerAuthHandlers(
+  auth: AuthService,
+  client: R34vClient,
+  feedEngine: R34vFeedEngine,
+  browserEngine?: BrowserFetchTransport
+): void {
   ipcMain.handle(IpcChannel.auth.state, () => auth.getState());
-  ipcMain.handle(IpcChannel.auth.login, (_event, payload: { username: string; password: string }) =>
-    auth.login(String(payload?.username ?? ''), String(payload?.password ?? ''))
-  );
-  ipcMain.handle(IpcChannel.auth.logout, () => auth.logout());
-  ipcMain.handle(IpcChannel.auth.openWindow, () => auth.openAuthWindow());
+  ipcMain.handle(IpcChannel.auth.login, async (_event, payload: { username: string; password: string }) => {
+    const res = await auth.login(String(payload?.username ?? ''), String(payload?.password ?? ''));
+    feedEngine.clear();
+    return res;
+  });
+  ipcMain.handle(IpcChannel.auth.logout, async () => {
+    const res = await auth.logout();
+    feedEngine.clear();
+    return res;
+  });
+  ipcMain.handle(IpcChannel.auth.openWindow, async () => {
+    const res = await auth.openAuthWindow();
+    browserEngine?.resetOrigin();
+    feedEngine.clear();
+    return res;
+  });
   ipcMain.handle(IpcChannel.auth.syncFilters, () => auth.syncAccountFilters());
 
   ipcMain.handle(
@@ -291,6 +318,22 @@ function registerDownloadHandlers(downloads: DownloadManager): void {
     const task = downloads.getTask(String(payload?.taskId ?? ''));
     if (task) shell.showItemInFolder(task.destPath);
   });
+  ipcMain.handle(IpcChannel.downloads.openFile, async (_event, payload: { videoId: number }) => {
+    const videoId = Number(payload?.videoId ?? 0);
+    const offline = downloads.getOfflineLibrary().find((i) => i.videoId === videoId);
+    const filePath =
+      offline?.filePath ??
+      downloads.getTasks().find((t) => t.videoId === videoId && t.status === 'completed')?.destPath;
+    if (filePath) await shell.openPath(filePath);
+  });
+  ipcMain.handle(IpcChannel.downloads.openOfflineFolder, (_event, payload: { videoId: number }) => {
+    const videoId = Number(payload?.videoId ?? 0);
+    const offline = downloads.getOfflineLibrary().find((i) => i.videoId === videoId);
+    const filePath =
+      offline?.filePath ??
+      downloads.getTasks().find((t) => t.videoId === videoId && t.status === 'completed')?.destPath;
+    if (filePath) shell.showItemInFolder(filePath);
+  });
   ipcMain.handle(IpcChannel.downloads.offlineList, () => downloads.getOfflineLibrary());
   ipcMain.handle(IpcChannel.downloads.deleteOffline, (_event, payload: { videoId: number }) =>
     downloads.deleteOfflineVideo(Number(payload?.videoId ?? 0))
@@ -305,6 +348,8 @@ function registerDownloadHandlers(downloads: DownloadManager): void {
 export function registerIpcHandlers(deps: {
   store: LocalStore;
   client: R34vClient;
+  feedEngine: R34vFeedEngine;
+  browserEngine?: BrowserFetchTransport;
   cache: PersistentCache;
   shield: AdShieldService;
   auth: AuthService;
@@ -315,9 +360,9 @@ export function registerIpcHandlers(deps: {
   registerWindowHandlers();
   registerSettingsHandlers(deps.store);
   registerLibraryHandlers(deps.store);
-  registerCatalogHandlers(deps.client, deps.cache);
+  registerCatalogHandlers(deps.client, deps.feedEngine, deps.cache);
   registerAdShieldHandlers(deps.shield, deps.store);
-  registerAuthHandlers(deps.auth, deps.client);
+  registerAuthHandlers(deps.auth, deps.client, deps.feedEngine, deps.browserEngine);
   registerPlayerHandlers(deps.proxy);
   registerDownloadHandlers(deps.downloads);
 

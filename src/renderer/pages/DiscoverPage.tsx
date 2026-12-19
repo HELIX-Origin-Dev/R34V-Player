@@ -1,103 +1,112 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
-import type { CatalogQuery, VideoSummary } from '@shared/types';
-import { fetchBackfilled } from '../app/feedPaging';
+import { ArrowRight, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import type { VideoSummary } from '@shared/types';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Route } from '../app/route';
+import { useIsMobile } from '../app/useIsMobile';
 import VerificationPanel from '../components/VerificationPanel';
 import VideoCard from '../components/VideoCard';
 import styles from './DiscoverPage.module.scss';
 
 interface DiscoverPageProps {
+  page?: number;
+  onPageChange?: (page: number) => void;
   onOpenVideo: (video: VideoSummary) => void;
   onOpenCatalog: (route: Extract<Route, { kind: 'catalog' }>) => void;
 }
 
-const POPULAR_TARGET = 5; // one pinned row of five
-const LATEST_TARGET = 14; // two rows of seven
-
 /**
- * Discover: Popular pinned to a single row (no pagination control),
- * Latest backfilled to two full rows and extendable. Both respect the
- * hard filter via the client layer, backfilling past hidden cards.
+ * Discover: Popular pinned to a single row of 8, Latest paged cleanly
+ * through the main-process Dual-Phase API Engine (4 rows × 8 = 32 slots
+ * on desktop, sharing the exact same pool with Catalog).
  */
-export default function DiscoverPage({ onOpenVideo, onOpenCatalog }: DiscoverPageProps) {
+export default function DiscoverPage({
+  page: routePage,
+  onPageChange,
+  onOpenVideo,
+  onOpenCatalog,
+}: DiscoverPageProps) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
+  const popularLimit = isMobile ? 4 : 8;
+  const latestLimit = isMobile ? 8 : 32;
+  const [localPage, setLocalPage] = useState(Math.max(1, routePage ?? 1));
+  const page = Math.max(1, onPageChange ? (routePage ?? 1) : localPage);
   const [popular, setPopular] = useState<VideoSummary[]>([]);
   const [latest, setLatest] = useState<VideoSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verification, setVerification] = useState(false);
-  const [latestExhausted, setLatestExhausted] = useState(false);
-  const latestPageRef = useRef(0);
+  const [latestHasNext, setLatestHasNext] = useState(false);
+  const reqIdRef = useRef(0);
   const desktop = window.desktop;
 
-  const fetchFeed = useCallback(
-    async (feed: CatalogQuery['feed'], page: number) => {
-      if (!desktop) throw new Error('Bridge unavailable');
-      return desktop.api.getCatalog({ feed, page });
-    },
-    [desktop]
-  );
+  useEffect(() => {
+    if (!onPageChange) setLocalPage(Math.max(1, routePage ?? 1));
+  }, [onPageChange, routePage]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setVerification(false);
-    try {
-      const popularRes = await fetchBackfilled((p) => fetchFeed('most-popular', p), POPULAR_TARGET, {
-        maxPages: 3,
-      });
-      if (popularRes.verificationRequired) {
-        setVerification(true);
+  const load = useCallback(
+    async (force = false) => {
+      if (!desktop) {
+        setError('Bridge unavailable');
+        setLoading(false);
         return;
       }
-      setPopular(popularRes.items);
-      const latestRes = await fetchBackfilled((p) => fetchFeed('latest', p), LATEST_TARGET);
-      if (latestRes.verificationRequired) {
-        setVerification(true);
-        return;
+      const reqId = ++reqIdRef.current;
+      setLoading(true);
+      setError(null);
+      setVerification(false);
+      try {
+        const popularRes = await desktop.api.getFeedPage({
+          query: { feed: 'most-popular' },
+          page: 1,
+          pageSize: popularLimit,
+          forceRefresh: force,
+        });
+        if (reqId !== reqIdRef.current) return;
+        if (popularRes.verificationRequired) {
+          setVerification(true);
+          return;
+        }
+        setPopular(popularRes.items.slice(0, popularLimit));
+
+        const latestRes = await desktop.api.getFeedPage({
+          query: { feed: 'latest' },
+          page,
+          pageSize: latestLimit,
+          forceRefresh: force,
+        });
+        if (reqId !== reqIdRef.current) return;
+        if (latestRes.verificationRequired) {
+          setVerification(true);
+          return;
+        }
+        setLatest(latestRes.items.slice(0, latestLimit));
+        setLatestHasNext(latestRes.hasNext);
+      } catch (err) {
+        if (reqId !== reqIdRef.current) return;
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (reqId === reqIdRef.current) setLoading(false);
       }
-      latestPageRef.current = latestRes.lastPage;
-      setLatest(latestRes.items);
-      setLatestExhausted(latestRes.exhausted);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchFeed]);
+    },
+    [desktop, page, popularLimit, latestLimit]
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function loadMoreLatest(): Promise<void> {
-    if (loadingMore || latestExhausted) return;
-    setLoadingMore(true);
-    try {
-      const res = await fetchBackfilled((p) => fetchFeed('latest', p), LATEST_TARGET, {
-        startPage: latestPageRef.current + 1,
-      });
-      latestPageRef.current = res.lastPage;
-      setLatest((prev) => {
-        const seen = new Set(prev.map((v) => v.id));
-        return [...prev, ...res.items.filter((v) => !seen.has(v.id))];
-      });
-      setLatestExhausted(res.exhausted);
-      if (res.verificationRequired) setVerification(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoadingMore(false);
-    }
+  function goToPage(nextPage: number): void {
+    const clamped = Math.max(1, nextPage);
+    if (onPageChange) onPageChange(clamped);
+    else setLocalPage(clamped);
   }
 
   if (verification) {
     return (
       <section className={styles.page}>
-        <VerificationPanel onRetry={() => void load()} />
+        <VerificationPanel onRetry={() => void load(true)} />
       </section>
     );
   }
@@ -109,7 +118,7 @@ export default function DiscoverPage({ onOpenVideo, onOpenCatalog }: DiscoverPag
       {error && (
         <div className={styles.status} role="alert">
           <p>{error}</p>
-          <button type="button" className={styles.retryButton} onClick={() => void load()}>
+          <button type="button" className={styles.retryButton} onClick={() => void load(true)}>
             {t('common-retry')}
           </button>
         </div>
@@ -163,15 +172,26 @@ export default function DiscoverPage({ onOpenVideo, onOpenCatalog }: DiscoverPag
                     <VideoCard key={video.id} video={video} onOpen={onOpenVideo} />
                   ))}
                 </div>
-                {!latestExhausted && (
-                  <button
-                    type="button"
-                    className={styles.loadMore}
-                    disabled={loadingMore}
-                    onClick={() => void loadMoreLatest()}
-                  >
-                    {loadingMore ? t('common-loading') : t('common-loadMore')}
-                  </button>
+                {(page > 1 || latestHasNext) && (
+                  <nav className={styles.pager} aria-label={t('directory-pagerLabel')}>
+                    <button
+                      type="button"
+                      className={styles.pageButton}
+                      disabled={page <= 1 || loading}
+                      onClick={() => goToPage(page - 1)}
+                    >
+                      <ChevronLeft size={16} aria-hidden /> {t('common-previous')}
+                    </button>
+                    <span className={styles.pageLabel}>{t('directory-pageLabel', { page })}</span>
+                    <button
+                      type="button"
+                      className={styles.pageButton}
+                      disabled={!latestHasNext || loading}
+                      onClick={() => goToPage(page + 1)}
+                    >
+                      {t('common-next')} <ChevronRight size={16} aria-hidden />
+                    </button>
+                  </nav>
                 )}
               </>
             )}

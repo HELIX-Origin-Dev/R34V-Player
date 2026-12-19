@@ -3,13 +3,20 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: t.$space-1;
+  align-items: stretch;
+  width: 100%;
+  padding: 0;
   min-width: 0;
   text-align: left;
-  border-radius: t.$radius-md;
-  padding: t.$space-1;
+  background: t.$gradient-panel;
+  border: 1px solid t.$color-border-strong;
+  border-radius: t.$radius-lg;
+  box-shadow: t.$shadow-inset-bevel;
+  overflow: hidden;
+  transition: border-color t.$duration-fast t.$ease-standard;
 
   &:hover {
+    border-color: t.$color-accent;
     background: t.$gradient-gloss, t.$color-surface-hover;
   }
 
@@ -22,24 +29,21 @@
 .thumbWrap {
   position: relative;
   display: block;
-  border-radius: t.$radius-md;
+  width: 100%;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   background: t.$gradient-gloss, t.$color-surface;
-  box-shadow: t.$shadow-inset-bevel;
+  border-bottom: 1px solid t.$color-border;
 }
 
 .thumb,
 .preview {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-}
-
-.preview {
-  position: absolute;
-  inset: 0;
 }
 
 .hdBadge {
@@ -79,24 +83,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.42rem 0.5rem;
+}
+
 .title {
-  font-size: t.$font-size-sm;
+  font-size: 0.78rem;
   font-weight: t.$font-weight-medium;
-  line-height: t.$line-height-tight;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: calc(t.$font-size-sm * t.$line-height-tight * 2);
+  word-break: break-word;
+  min-height: calc(0.78rem * 1.25 * 2);
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: t.$space-2;
+  gap: 0.35rem;
   color: t.$color-text-subtle;
-  font-size: t.$font-size-xs;
+  font-size: 0.68rem;
 }
 
 .rating {

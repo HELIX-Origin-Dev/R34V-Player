@@ -7,6 +7,7 @@ import {
   History,
   ListVideo,
   Loader2,
+  Play,
   Trash2,
   X,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ interface LibraryPageProps {
   tab?: LibraryTab;
   onSelectTab: (tab: LibraryTab) => void;
   onOpenVideo: (videoId: number, url?: string) => void;
+  onPlayOffline?: (videoId: number, url?: string) => void;
 }
 
 function progressPct(received: number, total: number): number {
@@ -38,7 +40,13 @@ const TABS: Array<{ id: LibraryTab; labelKey: MessageKey; icon: typeof Heart }> 
 ];
 
 
-export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPageProps) {
+export default function LibraryPage({
+  tab,
+  onSelectTab,
+  onOpenVideo,
+  onPlayOffline,
+}: LibraryPageProps) {
+  const playOffline = onPlayOffline ?? onOpenVideo;
   const { t } = useI18n();
   const activeTab: LibraryTab = tab ?? 'favourites';
   const [library, setLibrary] = useState<LibraryState | null>(null);
@@ -296,7 +304,7 @@ export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPa
                 <OfflineCard
                   key={item.videoId}
                   item={item}
-                  onOpenVideo={onOpenVideo}
+                  onPlayOffline={playOffline}
                 />
               ))}
             </div>
@@ -309,35 +317,61 @@ export default function LibraryPage({ tab, onSelectTab, onOpenVideo }: LibraryPa
 
 function OfflineCard({
   item,
-  onOpenVideo,
+  onPlayOffline,
 }: {
   item: OfflineVideoItem;
-  onOpenVideo: (videoId: number, url?: string) => void;
+  onPlayOffline: (videoId: number, url?: string) => void;
 }) {
   const { t } = useI18n();
   const desktop = window.desktop;
   return (
-    <div className={styles.miniCardWrap}>
+    <article className={styles.downloadCard}>
       <button
         type="button"
-        className={styles.miniCard}
-        onClick={() => onOpenVideo(item.videoId, item.pageUrl)}
+        className={styles.downloadCardOpen}
+        onClick={() => onPlayOffline(item.videoId, item.pageUrl)}
+        aria-label={item.title}
       >
-        <MirrorImage src={item.posterUrl} alt={item.title} className={styles.thumb} />
-        <span className={styles.cardTitle}>{item.title}</span>
-        <span className={styles.cardSub}>
-          {item.qualityLabel} · {formatBytes(item.fileSizeBytes)}
+        <span className={styles.downloadThumbWrap}>
+          <MirrorImage src={item.posterUrl} alt={item.title} className={styles.downloadThumb} />
+          {item.qualityLabel && <span className={styles.downloadBadge}>{item.qualityLabel}</span>}
+        </span>
+        <span className={styles.downloadBody}>
+          <span className={styles.downloadTitle}>{item.title}</span>
+          <span className={styles.downloadStats}>{formatBytes(item.fileSizeBytes)}</span>
         </span>
       </button>
-      <button
-        type="button"
-        className={styles.removeButton}
-        aria-label={t('library-deleteOffline', { title: item.title })}
-        title={t('library-deleteOfflineTitle')}
-        onClick={() => void desktop?.downloads.deleteOffline(item.videoId).catch(() => undefined)}
-      >
-        <Trash2 size={14} aria-hidden />
-      </button>
-    </div>
+      <div className={styles.downloadCardFooter}>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={t('player-play')}
+          title={t('player-play')}
+          onClick={() => onPlayOffline(item.videoId, item.pageUrl)}
+        >
+          <Play size={15} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={t('library-revealFile')}
+          title={t('library-revealFile')}
+          onClick={() =>
+            void desktop?.downloads.openOfflineFolder(item.videoId).catch(() => undefined)
+          }
+        >
+          <FolderDown size={15} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={t('library-deleteOffline', { title: item.title })}
+          title={t('library-deleteOfflineTitle')}
+          onClick={() => void desktop?.downloads.deleteOffline(item.videoId).catch(() => undefined)}
+        >
+          <Trash2 size={15} aria-hidden />
+        </button>
+      </div>
+    </article>
   );
 }

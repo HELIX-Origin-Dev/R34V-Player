@@ -72,25 +72,30 @@ export default function EnhancedVideoPlayer({
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(defaultSpeed);
   const [loop, setLoop] = useState(defaultLoop);
+  const [abStart, setAbStart] = useState<number | null>(null);
   const [abLoop, setAbLoop] = useState<{ a: number; b: number } | null>(null);
   const [hoverRatio, setHoverRatio] = useState<number | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [preferOffline, setPreferOffline] = useState(Boolean(offlineMediaUrl));
 
-  // New video (or newly available offline copy): prefer offline again.
+  // New video (or newly available offline copy): prefer offline again and clear A-B points.
   useEffect(() => {
     setPreferOffline(Boolean(offlineMediaUrl));
+    setAbStart(null);
+    setAbLoop(null);
   }, [detail.id, offlineMediaUrl]);
 
   const source: VideoSource | undefined =
     detail.sources.find((s) => s.label === qualityLabel) ?? detail.sources[0];
+  const usingOffline = Boolean(preferOffline && offlineMediaUrl);
 
   // ── prepare the rendition through the stream proxy ─────────────────────
   useEffect(() => {
-    if (preferOffline && offlineMediaUrl) {
+    if (usingOffline && offlineMediaUrl) {
       setMediaUrl(offlineMediaUrl);
       setLoading(false);
       setError(null);
+      if (reloadTick > 0) videoRef.current?.load();
       return;
     }
     const desktop = window.desktop;
@@ -100,6 +105,7 @@ export default function EnhancedVideoPlayer({
       return;
     }
     let cancelled = false;
+    setMediaUrl(null);
     setLoading(true);
     setError(null);
     void desktop.player
@@ -122,7 +128,7 @@ export default function EnhancedVideoPlayer({
       cancelled = true;
     };
     // Re-prepare only when the rendition identity changes.
-  }, [detail.id, source?.label, source?.streamUrl, reloadTick, preferOffline, offlineMediaUrl, t]);
+  }, [detail.id, source?.label, source?.streamUrl, reloadTick, usingOffline, offlineMediaUrl, t]);
 
   // ── apply playback defaults when the element binds ─────────────────────
   useEffect(() => {
@@ -245,7 +251,7 @@ export default function EnhancedVideoPlayer({
     setHoverRatio(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)));
   }
 
-  if (!source) {
+  if (!source && !usingOffline) {
     return (
       <div className={styles.error} role="alert">
         {t('player-noSources')}
@@ -291,7 +297,7 @@ export default function EnhancedVideoPlayer({
           if (video.buffered.length > 0) {
             setBufferedEnd(video.buffered.end(video.buffered.length - 1));
           }
-          if (abLoop && video.currentTime >= abLoop.b) {
+          if (abLoop && abLoop.b > abLoop.a && video.currentTime >= abLoop.b) {
             video.currentTime = abLoop.a;
           }
           reportProgress(video.currentTime);
@@ -385,23 +391,27 @@ export default function EnhancedVideoPlayer({
 
           <span className={styles.spacer} />
 
-          <label className={styles.selectLabel}>
-            <span className={styles.visuallyHidden}>{t('player-quality')}</span>
-            <select
-              value={source.label}
-              onChange={(e) => {
-                setPreferOffline(false);
-                onQualityChange(e.target.value);
-              }}
-              aria-label={t('player-quality')}
-            >
-              {detail.sources.map((s) => (
-                <option key={s.label} value={s.label}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {detail.sources.length > 0 ? (
+            <label className={styles.selectLabel}>
+              <span className={styles.visuallyHidden}>{t('player-quality')}</span>
+              <select
+                value={source?.label ?? qualityLabel}
+                onChange={(e) => {
+                  setPreferOffline(false);
+                  onQualityChange(e.target.value);
+                }}
+                aria-label={t('player-quality')}
+              >
+                {detail.sources.map((s) => (
+                  <option key={s.label} value={s.label}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : qualityLabel ? (
+            <span className={styles.timeLabel}>{qualityLabel}</span>
+          ) : null}
 
           <label className={styles.selectLabel}>
             <span className={styles.visuallyHidden}>{t('player-speed')}</span>
@@ -421,27 +431,54 @@ export default function EnhancedVideoPlayer({
           <button
             type="button"
             className={`${styles.controlButton} ${loop || abLoop ? styles.toggleActive : ''}`}
-            onClick={() => (abLoop ? setAbLoop(null) : setLoop((v) => !v))}
+            onClick={() => {
+              if (abLoop || abStart !== null) {
+                setAbLoop(null);
+                setAbStart(null);
+              } else {
+                setLoop((v) => !v);
+              }
+            }}
             aria-label={abLoop ? t('player-clearAbLoop') : t('player-loop')}
             title={
               abLoop
                 ? t('player-abLoopRange', { a: formatDuration(abLoop.a), b: formatDuration(abLoop.b) })
-                : t('player-loop')
+                : abStart !== null
+                  ? t('player-abStartSet', { a: formatDuration(abStart) })
+                  : t('player-loop')
             }
           >
             <Repeat size={17} aria-hidden />
           </button>
           <button
             type="button"
-            className={styles.controlButton}
+            className={`${styles.controlButton} ${abStart !== null || abLoop ? styles.toggleActive : ''}`}
             onClick={() => {
-              const t = videoRef.current?.currentTime ?? 0;
-              setAbLoop((prev) => (prev ? (prev.a < t ? { a: prev.a, b: t } : { a: t, b: prev.a }) : { a: t, b: t }));
+              const now = videoRef.current?.currentTime ?? 0;
+              if (abLoop) {
+                setAbLoop(null);
+                setAbStart(now);
+              } else if (abStart === null) {
+                setAbStart(now);
+              } else {
+                const a = Math.min(abStart, now);
+                const b = Math.max(abStart, now);
+                if (b > a + 0.1) {
+                  setAbLoop({ a, b });
+                  setAbStart(null);
+                } else {
+                  setAbStart(now);
+                }
+              }
             }}
             aria-label={t('player-setAbLoop')}
-            title={t('player-setAbLoopTitle')}
+            title={
+              abStart !== null
+                ? t('player-abStartSet', { a: formatDuration(abStart) })
+                : t('player-setAbLoopTitle')
+            }
           >
-            A–B
+            {abStart !== null ? 'A→B' : 'A–B'}
           </button>
           <button
             type="button"

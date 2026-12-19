@@ -186,6 +186,29 @@ export interface CatalogResult {
   verificationRequired?: boolean;
 }
 
+export interface R34vFeedPageRequest {
+  query: CatalogQuery;
+  /** 1-based UI page number. */
+  page: number;
+  /** Exact UI slot count (32 = 4 rows × 8 cols on desktop, 10 on mobile). */
+  pageSize: number;
+  /** True only on explicit user Refresh to drop the local pool for this scope. */
+  forceRefresh?: boolean;
+}
+
+export interface R34vFeedPageResponse {
+  items: VideoSummary[];
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasNext: boolean;
+  hiddenCount: number;
+  title: string;
+  verificationRequired: boolean;
+  /** Number of upstream catalog pages fetched to satisfy this request (0 on pool hit). */
+  fetchedUpstreamPages: number;
+}
+
 export interface TaxonomyResult {
   items: TaxonomyItem[];
   pagination: PaginationInfo;
@@ -447,6 +470,7 @@ export function isRtlLocale(locale: string): boolean {
 // ── Settings ──────────────────────────────────────────────────────────────
 
 export type ColorScheme = 'dark' | 'light' | 'system';
+export type OfflinePlaybackMode = 'in-app' | 'system';
 export type LogLevel = 'error' | 'warn' | 'info' | 'debug';
 
 /**
@@ -460,6 +484,8 @@ export interface AppSettings {
   locale: SupportedLocale;
   downloadsDir: string;
   preferredQuality: string;
+  /** Where downloaded/offline videos open when played: in-app player or OS default media viewer. */
+  offlinePlaybackMode: OfflinePlaybackMode;
   autoplayNext: boolean;
   defaultLoop: boolean;
   defaultVolume: number;

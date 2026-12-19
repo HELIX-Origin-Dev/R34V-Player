@@ -39,31 +39,15 @@
   }
 }
 
-.popularGrid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: t.$space-3 t.$space-2;
-
-  @media (max-width: 56rem) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (max-width: 36rem) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
+.popularGrid,
 .latestGrid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: t.$space-3 t.$space-2;
+  /* Strict org standard on desktop: 8 columns (Popular 1×8, Latest 4×8 = 32). */
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.6rem;
 
-  @media (max-width: 68rem) {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  @media (max-width: 44rem) {
-    grid-template-columns: repeat(2, 1fr);
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -99,14 +83,17 @@
 }
 
 .retryButton,
-.loadMore {
-  align-self: center;
-  padding: t.$space-2 t.$space-5;
+.pageButton {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-1;
+  padding: t.$space-2 t.$space-4;
   border-radius: t.$radius-sm;
   border: 1px solid t.$color-bar-edge-dark;
   background: t.$gradient-btn;
   box-shadow: t.$shadow-inset-bevel;
   color: t.$color-text;
+  font-size: t.$font-size-sm;
   font-weight: t.$font-weight-medium;
 
   &:hover:not(:disabled) {
@@ -120,12 +107,20 @@
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.45;
   }
 }
 
-.loadMore {
-  display: block;
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-3;
   margin-top: t.$space-4;
-  margin-inline: auto;
+}
+
+.pageLabel {
+  color: t.$color-text-muted;
+  font-size: t.$font-size-sm;
+  font-variant-numeric: tabular-nums;
 }

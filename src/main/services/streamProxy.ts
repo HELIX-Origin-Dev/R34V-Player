@@ -114,6 +114,8 @@ interface StreamEntry {
   streamUrl: string;
   pageUrl: string;
   filePath: string;
+  /** Actual path currently on disk (`filePath` once renamed, `.part` while buffering or if rename deferred). */
+  servingPath: string;
   totalBytes: number;
   downloadedBytes: number;
   done: boolean;
@@ -202,6 +204,7 @@ export class StreamProxyService {
       streamUrl: req.streamUrl,
       pageUrl: req.pageUrl || `${SITE_BASE_URL}/video/${req.videoId}/`,
       filePath: path.join(this.streamsDir, `${key}.mp4`),
+      servingPath: path.join(this.streamsDir, `${key}.mp4.part`),
       totalBytes: 0,
       downloadedBytes: 0,
       done: false,
@@ -305,7 +308,7 @@ export class StreamProxyService {
         });
         clearInterval(poll);
         const finalStat = await fsp.stat(partPath);
-        await fsp.rename(partPath, entry.filePath);
+        await this.promotePartFile(entry, partPath);
         entry.downloadedBytes = finalStat.size;
         entry.totalBytes = finalStat.size;
         entry.done = true;
@@ -387,6 +390,7 @@ export class StreamProxyService {
         // Reuse a completed cache file from an earlier session.
         const cached = await fsp.stat(entry.filePath).catch(() => null);
         if (cached && cached.size > 0) {
+          entry.servingPath = entry.filePath;
           entry.totalBytes = cached.size;
           entry.downloadedBytes = cached.size;
           entry.done = true;
@@ -474,13 +478,15 @@ export class StreamProxyService {
             });
             out = null;
 
-            await fsp.rename(partPath, entry.filePath);
-            const finalStat = await fsp.stat(entry.filePath);
+            await this.promotePartFile(entry, partPath);
+            const finalStat = await fsp.stat(entry.servingPath);
             entry.downloadedBytes = finalStat.size;
             if (entry.totalBytes === 0) entry.totalBytes = finalStat.size;
             entry.done = true;
             entry.emitter.emit('progress');
-            void this.maybeFaststart(entry);
+            if (entry.servingPath === entry.filePath) {
+              void this.maybeFaststart(entry);
+            }
             // Enforce at completion, not only at prepare time: `ready` fires
             // at first bytes, long before this file exists under its final
             // name, so prepare-time enforcement alone misses fast downloads.
@@ -540,7 +546,7 @@ export class StreamProxyService {
       return this.proxyTargetedRange(entry, start, end, request.signal);
     }
 
-    const activePath = entry.done ? entry.filePath : `${entry.filePath}.part`;
+    const activePath = entry.servingPath;
     const effectiveEnd = end >= 0 ? end : Math.max(start, entry.downloadedBytes - 1);
     const stream = this.createTailingStream(entry, activePath, start, end, request.signal);
 
@@ -577,6 +583,10 @@ export class StreamProxyService {
         fh = null;
         await h.close().catch(() => undefined);
       }
+      if (entry.done && entry.activeReaders === 0 && entry.servingPath !== entry.filePath) {
+        await this.promotePartFile(entry, entry.servingPath);
+        if (entry.servingPath === entry.filePath) void this.maybeFaststart(entry);
+      }
     };
 
     entry.activeReaders++;
@@ -597,7 +607,7 @@ export class StreamProxyService {
           if (!fh) {
             // Wait briefly for the .part file to appear.
             for (let i = 0; i < 10; i++) {
-              const target = entry.done ? entry.filePath : filePath;
+              const target = entry.servingPath || filePath;
               try {
                 fh = await fsp.open(target, 'r');
                 break;
@@ -631,6 +641,11 @@ export class StreamProxyService {
                   offset += bytesRead;
                   controller.enqueue(new Uint8Array(buf.buffer, buf.byteOffset, bytesRead));
                   return;
+                }
+                if (!entry.done) {
+                  // WriteStream may not have flushed the latest bytes to the OS yet.
+                  await sleep(25);
+                  continue;
                 }
               }
             }
@@ -762,6 +777,25 @@ export class StreamProxyService {
       }
     } catch {
       // LRU cleanup is best-effort.
+    }
+  }
+
+  /**
+   * Promote a finished `.part` file to its final `.mp4` cache path.
+   * On Windows, renaming a file that currently has an open reader can
+   * return EPERM/EBUSY — leave `servingPath` pointing at `.part` until
+   * the last reader closes rather than failing playback mid-stream.
+   */
+  private async promotePartFile(entry: StreamEntry, partPath: string): Promise<void> {
+    if (partPath === entry.filePath) {
+      entry.servingPath = entry.filePath;
+      return;
+    }
+    try {
+      await fsp.rename(partPath, entry.filePath);
+      entry.servingPath = entry.filePath;
+    } catch {
+      entry.servingPath = partPath;
     }
   }
 

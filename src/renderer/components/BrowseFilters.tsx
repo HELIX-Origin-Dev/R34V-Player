@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import type { TaxonomyKind, TaxonomySuggestion } from '@shared/types';
+import { formatDuration } from '@shared/format';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/index';
 import styles from './BrowseFilters.module.scss';
@@ -164,10 +165,29 @@ export default function BrowseFilters({ values, onChange }: BrowseFiltersProps) 
     const dur = DURATION_PRESETS.find(
       (p) => p.from === values.durationFrom && p.to === values.durationTo
     );
-    if ((values.durationFrom || values.durationTo) && dur) {
+    if (values.durationFrom || values.durationTo) {
+      let label: string;
+      if (dur) {
+        label = t(dur.labelKey);
+      } else {
+        const minSec = Number(values.durationFrom);
+        const maxSec = Number(values.durationTo);
+        const hasMin = Boolean(values.durationFrom) && Number.isFinite(minSec) && minSec > 0;
+        const hasMax = Boolean(values.durationTo) && Number.isFinite(maxSec) && maxSec > 0;
+        if (hasMin && hasMax) {
+          label = t('browse-durationRange', {
+            min: formatDuration(minSec),
+            max: formatDuration(maxSec),
+          });
+        } else if (hasMin) {
+          label = t('browse-durationAtLeast', { min: formatDuration(minSec) });
+        } else {
+          label = t('browse-durationAtMost', { max: formatDuration(maxSec) });
+        }
+      }
       out.push({
         key: 'duration',
-        label: t(dur.labelKey),
+        label,
         clear: () => patch({ durationFrom: '', durationTo: '' }),
       });
     }
@@ -261,19 +281,10 @@ export default function BrowseFilters({ values, onChange }: BrowseFiltersProps) 
             />
           )}
           {openPanel === 'duration' && (
-            <RadioList
-              options={DURATION_PRESETS.map((p) => ({
-                code: `${p.from}-${p.to}`,
-                label: t(p.labelKey),
-              }))}
-              current={`${values.durationFrom}-${values.durationTo}`}
-              onPick={(code) => {
-                const preset = DURATION_PRESETS.find((p) => `${p.from}-${p.to}` === code);
-                patch({
-                  durationFrom: preset?.from ?? '',
-                  durationTo: preset?.to ?? '',
-                });
-              }}
+            <DurationPanel
+              durationFrom={values.durationFrom}
+              durationTo={values.durationTo}
+              onChange={(from, to) => patch({ durationFrom: from, durationTo: to })}
             />
           )}
           {openPanel === 'more' && (
@@ -449,6 +460,100 @@ function TaxonomyPanel({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function secondsToMinutesInput(raw: string): string {
+  if (!raw) return '';
+  const sec = Number(raw);
+  if (!Number.isFinite(sec) || sec <= 0) return '';
+  const mins = sec / 60;
+  return Number.isInteger(mins) ? String(mins) : String(Number(mins.toFixed(2)));
+}
+
+function minutesInputToSeconds(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const mins = Number(trimmed);
+  if (!Number.isFinite(mins) || mins <= 0) return '';
+  return String(Math.round(mins * 60));
+}
+
+function DurationPanel({
+  durationFrom,
+  durationTo,
+  onChange,
+}: {
+  durationFrom: string;
+  durationTo: string;
+  onChange: (from: string, to: string) => void;
+}) {
+  const { t } = useI18n();
+  const [minDraft, setMinDraft] = useState(() => secondsToMinutesInput(durationFrom));
+  const [maxDraft, setMaxDraft] = useState(() => secondsToMinutesInput(durationTo));
+
+  useEffect(() => {
+    setMinDraft(secondsToMinutesInput(durationFrom));
+    setMaxDraft(secondsToMinutesInput(durationTo));
+  }, [durationFrom, durationTo]);
+
+  function applyCustom(event: FormEvent): void {
+    event.preventDefault();
+    let fromSec = minutesInputToSeconds(minDraft);
+    let toSec = minutesInputToSeconds(maxDraft);
+    if (fromSec && toSec && Number(fromSec) > Number(toSec)) {
+      const tmp = fromSec;
+      fromSec = toSec;
+      toSec = tmp;
+    }
+    onChange(fromSec, toSec);
+  }
+
+  return (
+    <div className={styles.durationPanel}>
+      <RadioList
+        options={DURATION_PRESETS.map((p) => ({
+          code: `${p.from}-${p.to}`,
+          label: t(p.labelKey),
+        }))}
+        current={`${durationFrom}-${durationTo}`}
+        onPick={(code) => {
+          const preset = DURATION_PRESETS.find((p) => `${p.from}-${p.to}` === code);
+          onChange(preset?.from ?? '', preset?.to ?? '');
+        }}
+      />
+      <form className={styles.durationCustom} onSubmit={applyCustom}>
+        <h3 className={styles.groupTitle}>{t('browse-durationCustom')}</h3>
+        <div className={styles.durationInputs}>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            className={styles.durationInput}
+            value={minDraft}
+            onChange={(e) => setMinDraft(e.target.value)}
+            placeholder={t('browse-durationMin')}
+            aria-label={t('browse-durationMin')}
+          />
+          <span className={styles.durationSep} aria-hidden>
+            –
+          </span>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            className={styles.durationInput}
+            value={maxDraft}
+            onChange={(e) => setMaxDraft(e.target.value)}
+            placeholder={t('browse-durationMax')}
+            aria-label={t('browse-durationMax')}
+          />
+        </div>
+        <button type="submit" className={styles.durationApply}>
+          {t('browse-durationApply')}
+        </button>
+      </form>
     </div>
   );
 }

@@ -59,14 +59,16 @@ export default function VideoCard({ video, onOpen }: VideoCardProps) {
         )}
         <span className={styles.durationBadge}>{duration}</span>
       </span>
-      <span className={styles.title}>{video.title}</span>
-      <span className={styles.meta}>
-        <span className={styles.rating}>
-          <Star size={12} aria-hidden fill="currentColor" /> {video.ratingPct}%
-          {video.votesCount > 0 ? ` (${video.votesCount})` : ''}
+      <span className={styles.body}>
+        <span className={styles.title}>{video.title}</span>
+        <span className={styles.meta}>
+          <span className={styles.rating}>
+            <Star size={12} aria-hidden fill="currentColor" /> {video.ratingPct}%
+            {video.votesCount > 0 ? ` (${video.votesCount})` : ''}
+          </span>
+          {video.viewsText && <span>{video.viewsText}</span>}
+          {video.addedText && <span>{video.addedText}</span>}
         </span>
-        {video.viewsText && <span>{video.viewsText}</span>}
-        {video.addedText && <span>{video.addedText}</span>}
       </span>
     </button>
   );

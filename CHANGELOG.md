@@ -4,6 +4,23 @@ All notable changes to **R34V Player** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-18
+
+### Added
+
+- **Dual-Phase API Engine (`BrowserAPIEngine` + `R34vFeedEngine`):** introduced an event-driven, zero-polling hidden Chromium browser-session background service (`src/main/services/browserApiEngine.ts`, `images: false`, persistent `persist:r34v` session, genuine desktop Chrome UA, disposed on quit) coupled to a main-process local filter and deterministic disjoint ID-slot engine (`src/main/services/r34vFeedEngine.ts`, `api:feedPage`) backed by extended in-memory + persistent disk cache TTLs (`PersistentCache`).
+- **Offline playback mode setting, Min/Max duration filter, & live rating controls:** added `offlinePlaybackMode` (`in-app` vs `system` player) in Settings, optional Min/Max duration inputs + custom chip in `BrowseFilters`, green ThumbsUp / red ThumbsDown rating buttons wired to the live KVS async vote endpoint, and a download management/statistics overhaul in `DownloadsPage.tsx`.
+
+### Changed
+
+- **Strict 4×8 desktop / 1×8 mobile grid & flush edge-to-edge cards (`CatalogPage.tsx`, `DiscoverPage.tsx`, `VideoCard.module.scss`):** replaced "Load more" with route-persisted disjoint pagination across **4 rows × 8 cols (32 slots)** on desktop (1×8 Popular rail; single-column max-8 mobile), restored Modern-XP card panels, removed `<button>` default padding (`padding: 0; align-items: stretch;`), and locked `object-fit: cover` inside `16:9` viewports.
+- **Strict packaging icon checks (`scripts/build/package.mjs`):** packaging now fails fast if required platform icons (`windows/icon.ico`, `macos/icon.icns`, Linux AppImage icon, or `build/icons/`) are missing.
+
+### Fixed
+
+- **Video playback & stream proxy (`src/main/index.ts`, `streamProxy.ts`, `EnhancedVideoPlayer.tsx`, `VideoPage.tsx`):** fixed `r34v-media://` standard-scheme routing (`url.hostname` for `stream`/`local`/`poster`), allowed `fullscreen` permission, hardened Windows `.part` rename handling, fixed A–B loop first-click freeze and Retry reload, and prioritized offline downloads with 0 API calls.
+- **Window/taskbar icon & Windows AUMID (`src/main/services/appIcon.ts`, `src/main/index.ts`, `scripts/_iconStamp.mjs`):** added shared `appIcon.ts` passing native `.ico` paths to `win.setIcon()` at creation and `ready-to-show`, added `app.setAppUserModelId('com.helixorigin.r34vplayer')`, restricted runtime fallback strictly to the packaged app executable (never framework `electron.exe`), and stamped dev Electron binaries during `dev`/`cdp-smoke` runs.
+
 ## [0.6.1] - 2026-12-18
 
 ### Changed

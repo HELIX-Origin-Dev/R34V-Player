@@ -20,15 +20,17 @@ import {
   session,
   shell,
 } from 'electron';
-import fs from 'node:fs';
 import path from 'node:path';
 import log, { applyLogLevel, initAppLogger } from './services/appLogger';
+import { applyWindowIcon, getWindowIconImage, resolveAppIconPath } from './services/appIcon';
 import { broadcastEvent, registerIpcHandlers } from './services/ipcHandlers';
 import { IpcEvent } from '../shared/ipc';
 import { LocalStore } from './services/store';
 import { AdShieldService } from './services/adblocker';
 import { PersistentCache } from './services/apiCache';
 import { R34vClient } from './services/r34vClient';
+import { BrowserAPIEngine } from './services/browserApiEngine';
+import { R34vFeedEngine } from './services/r34vFeedEngine';
 import { WorkerParserClient } from './services/workerClient';
 import {
   AUTH_PARTITION,
@@ -68,21 +70,6 @@ protocol.registerSchemesAsPrivileged([
 const PRELOAD_PATH = path.join(__dirname, '..', 'preload', 'index.js');
 const RENDERER_HTML = path.join(__dirname, '..', '..', 'dist', 'index.html');
 
-/**
- * Branding-kit app icon for BrowserWindow `icon:` (taskbar/Alt-Tab/
- * title): resolved from the platform adapter's `iconFile` against
- * `build/icons/` — repo layout in dev, `app.asar.unpacked` packaged
- * (the packager ships build/icons unpacked alongside the asar).
- */
-function resolveAppIconPath(): string | undefined {
-  const rel = getPlatform().windowChrome().iconFile;
-  if (!rel) return undefined;
-  const candidate = app.isPackaged
-    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'build', 'icons', rel)
-    : path.join(__dirname, '..', '..', 'build', 'icons', rel);
-  return fs.existsSync(candidate) ? candidate : undefined;
-}
-
 /** Initial window background, resolved from the persisted colour scheme at startup. */
 let windowBackground = '#090b12';
 
@@ -97,6 +84,9 @@ let adShieldRef: AdShieldService | null = null;
 // package.json (dev runs pointed at dist-electron/, shortcuts, ...),
 // so set it explicitly from the canonical app name.
 app.setName(APP_NAME);
+if (getPlatform().id === 'windows') {
+  app.setAppUserModelId('com.helixorigin.r34vplayer');
+}
 
 /** Set by `scripts/dev/electron.mjs` when running against the Vite dev server. */
 function rendererUrl(): string | null {
@@ -104,6 +94,7 @@ function rendererUrl(): string | null {
 }
 
 function createWindow(): BrowserWindow {
+  const winIcon = getWindowIconImage();
   // Clamp to the primary work area so scaled small displays (high OS
   // scaling % on laptop panels) never get a window wider than the
   // screen; roomy/4K displays keep the familiar defaults.
@@ -118,7 +109,7 @@ function createWindow(): BrowserWindow {
     // from the branding kit by default) — covers first paint; the renderer
     // re-resolves the theme live on change.
     backgroundColor: windowBackground,
-    icon: resolveAppIconPath(),
+    icon: winIcon,
     title: app.getName(),
     // Per-OS chrome from the platform adapter: macOS keeps its native
     // traffic lights (hiddenInset), KDE gets native decorations
@@ -136,6 +127,11 @@ function createWindow(): BrowserWindow {
       spellcheck: false,
     },
   });
+
+  // Belt and braces: the `icon` option above is honoured inconsistently
+  // across platforms/dev launches, so apply it explicitly (and fall back
+  // to the app executable's embedded icon if no branding file was found).
+  applyWindowIcon(win, winIcon);
 
   // Navigation policy: the window may only ever show app surface
   // (dev server / packaged renderer). Anything else is blocked here;
@@ -171,7 +167,10 @@ function createWindow(): BrowserWindow {
     log.error(`[main] render-process-gone: ${details.reason}`);
   });
 
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    applyWindowIcon(win, winIcon);
+    win.show();
+  });
 
   return win;
 }
@@ -271,11 +270,12 @@ if (!app.requestSingleInstanceLock()) {
       .getName()
       .toLowerCase()
       .replace(/\s+/g, '-')}/${app.getVersion()}`;
+    const authSession = session.fromPartition(AUTH_PARTITION);
     const auth = new AuthService({
       userAgent,
       iconPath: resolveAppIconPath(),
       vaultFile: store.dirs.vaultFile,
-      session: session.fromPartition(AUTH_PARTITION) as unknown as AuthSessionLike,
+      session: authSession as unknown as AuthSessionLike,
       safeStorage,
       parser,
       shield,
@@ -287,17 +287,36 @@ if (!app.requestSingleInstanceLock()) {
     // whenever they finish — only the store load blocks first paint.
     void auth.init();
 
-    // Catalog client: parsing in the background worker, results in the
-    // two-tier cache, account state from the auth service.
+    // Dual-Phase API Engine: Phase 1 BrowserAPIEngine (hidden event-driven
+    // Chromium session on the same persistent partition) + Phase 2
+    // R34vClient & R34vFeedEngine (worker HTML parse, persistent cache,
+    // local filter + deterministic ID-slot pool).
+    const browserEngine = new BrowserAPIEngine({
+      origin: 'https://rule34video.com',
+      session: authSession,
+      label: 'r34v-browser-api',
+    });
+    const browserFetch = async (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => {
+      if (url.startsWith('https://rule34video.com')) {
+        const res = await browserEngine.request(url, init);
+        return { status: res.status, body: res.body };
+      }
+      return auth.fetchText(url, init);
+    };
+
     const client = new R34vClient({
-      fetcher: (url) => auth.fetchText(url),
-      authFetch: (url, init) => auth.fetchText(url, init),
+      fetcher: (url) => browserFetch(url),
+      authFetch: (url, init) => browserFetch(url, init),
       parser,
       cache,
       auth,
       settings: { hardFilter: () => store.getSettings().hardFilter },
     });
+    const feedEngine = new R34vFeedEngine(client, auth, {
+      hardFilter: () => store.getSettings().hardFilter,
+    });
     app.on('will-quit', () => {
+      browserEngine.dispose();
       void parser.dispose().catch(() => undefined);
     });
 
@@ -339,18 +358,31 @@ if (!app.requestSingleInstanceLock()) {
     downloads.init();
 
     protocol.handle(MEDIA_SCHEME, (request) => {
-      const url = new URL(request.url);
-      const streamMatch = url.pathname.match(/^\/stream\/([^/]+)$/);
-      if (streamMatch) {
-        return proxy.handleStreamRequest(decodeURIComponent(streamMatch[1]), request);
+      let url: URL;
+      try {
+        url = new URL(request.url);
+      } catch {
+        return new Response('Bad request', { status: 400 });
       }
-      const localMatch = url.pathname.match(/^\/local\/([^/]+)$/);
-      if (localMatch) {
-        return downloads.handleLocalRequest(decodeURIComponent(localMatch[1]), request);
+      // `r34v-media` is registered with `standard: true`, so
+      // `r34v-media://stream/<key>`, `r34v-media://local/<id>`, and
+      // `r34v-media://poster/<id>` parse with kind in `url.hostname`
+      // and the key/id in `url.pathname`.
+      const rawKey = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
+      let key: string;
+      try {
+        key = decodeURIComponent(rawKey);
+      } catch {
+        return new Response('Bad request', { status: 400 });
       }
-      const posterMatch = url.pathname.match(/^\/poster\/([^/]+)$/);
-      if (posterMatch) {
-        return downloads.handlePosterRequest(decodeURIComponent(posterMatch[1]), request);
+      if (url.hostname === 'stream' && key && !key.includes('/')) {
+        return proxy.handleStreamRequest(key, request);
+      }
+      if (url.hostname === 'local' && key && !key.includes('/')) {
+        return downloads.handleLocalRequest(key, request);
+      }
+      if (url.hostname === 'poster' && key && !key.includes('/')) {
+        return downloads.handlePosterRequest(key, request);
       }
       return new Response('Not found', { status: 404 });
     });
@@ -388,7 +420,7 @@ if (!app.requestSingleInstanceLock()) {
       bossKey.dispose();
     });
 
-    registerIpcHandlers({ store, client, cache, shield, auth, proxy, downloads });
+    registerIpcHandlers({ store, client, feedEngine, browserEngine, cache, shield, auth, proxy, downloads });
 
     // Bounded quit flush (shared pattern): pending store/cache writes
     // settle before exit, but background writers can never hang the
@@ -406,13 +438,15 @@ if (!app.requestSingleInstanceLock()) {
       ]).finally(() => app.quit());
     });
 
-    // Deny every web permission on the default session: the app never needs
-    // camera/mic/notifications/clipboard-read/etc. Session-level handlers
-    // (the app-level API was removed in Electron 45 and crashes if called).
-    session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) =>
-      callback(false)
+    // Deny every web permission except fullscreen on the app window
+    // itself (the video player uses `requestFullscreen()`). Camera, mic,
+    // notifications, clipboard-read, etc. remain strictly denied.
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) =>
+      callback(permission === 'fullscreen' && !webContents.isDestroyed())
     );
-    session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.setPermissionCheckHandler((_webContents, permission) =>
+      permission === 'fullscreen'
+    );
 
     const win = createWindow();
     await loadRenderer(win);

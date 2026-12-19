@@ -35,6 +35,7 @@ import {
   isVerificationChallengeHtml,
   parseVideoIdFromUrl,
 } from '../../shared/urlHelpers';
+import { clearFeedPool, loadBufferedPage } from '../app/feedPaging';
 import type {
   AccountFilters,
   AccountTab,
@@ -43,6 +44,8 @@ import type {
   AuthState,
   CatalogQuery,
   CatalogResult,
+  R34vFeedPageRequest,
+  R34vFeedPageResponse,
   DownloadTask,
   LibraryState,
   OfflineVideoItem,
@@ -100,6 +103,7 @@ function defaultSettings(): AppSettings {
     locale: 'en',
     downloadsDir: '',
     preferredQuality: '1080p',
+    offlinePlaybackMode: 'in-app',
     autoplayNext: false,
     defaultLoop: false,
     defaultVolume: 1,
@@ -606,6 +610,33 @@ export function installCapacitorBridge(): boolean {
         }
       },
 
+      getFeedPage: async (req: R34vFeedPageRequest): Promise<R34vFeedPageResponse> => {
+        const page = Math.max(1, Math.floor(req.page || 1));
+        const pageSize = Math.max(1, Math.min(64, Math.floor(req.pageSize || 32)));
+        const { page: _ignore, ...scopeQuery } = req.query;
+        void _ignore;
+        const scopeKey = JSON.stringify(scopeQuery);
+        if (req.forceRefresh) clearFeedPool(scopeKey);
+        const res = await loadBufferedPage({
+          scopeKey,
+          routePage: page,
+          pageSize,
+          maxServerPages: 4,
+          fetchPage: (serverPage) => bridge.api.getCatalog({ ...req.query, page: serverPage }),
+        });
+        return {
+          items: res.items,
+          page,
+          pageSize,
+          totalPages: res.totalPages,
+          hasNext: res.hasNext,
+          hiddenCount: res.hiddenCount,
+          title: req.query.query?.trim() || req.query.feed,
+          verificationRequired: res.verificationRequired,
+          fetchedUpstreamPages: 0,
+        };
+      },
+
       getVideoDetail: async (videoUrlOrId: string | number): Promise<VideoDetail> => {
         const text = String(videoUrlOrId).trim();
         const id = parseVideoIdFromUrl(text);
@@ -981,6 +1012,8 @@ export function installCapacitorBridge(): boolean {
       clearFinished: async () => HelixDownloads.clearFinished(),
       list: async () => (await HelixDownloads.list()).tasks,
       openFolder: async (taskId: string) => HelixDownloads.openFolder({ taskId }),
+      openFile: async () => undefined,
+      openOfflineFolder: async () => undefined,
       getOfflineLibrary: async () => (await HelixDownloads.getOfflineLibrary()).offline,
       deleteOffline: async (videoId: number) => {
         const res = await HelixDownloads.deleteOffline({ videoId });

@@ -30,6 +30,7 @@ import styles from './DashboardPage.module.scss';
 
 interface DashboardPageProps {
   onOpenVideo: (videoId: number, url?: string) => void;
+  onPlayOffline?: (videoId: number, url?: string) => void;
   onOpenLibraryTab: (tab: LibraryTab) => void;
   onOpenCatalog: (route: Extract<Route, { kind: 'catalog' }>) => void;
   onOpenDownloads: () => void;
@@ -94,7 +95,14 @@ function StatCard({
   );
 }
 
-export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCatalog, onOpenDownloads }: DashboardPageProps) {
+export default function DashboardPage({
+  onOpenVideo,
+  onPlayOffline,
+  onOpenLibraryTab,
+  onOpenCatalog,
+  onOpenDownloads,
+}: DashboardPageProps) {
+  const playOffline = onPlayOffline ?? onOpenVideo;
   const { t } = useI18n();
   const [library, setLibrary] = useState<LibraryState | null>(null);
   const [downloads, setDownloads] = useState<DownloadTask[]>([]);
@@ -123,16 +131,18 @@ export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCat
       .getCacheStats()
       .then((v) => !cancelled && setCache(v))
       .catch(() => undefined);
-    // Discovery rails: same backfilled feeds Discover uses (hard
-    // filter respected client-side). Verification/failure omits them.
+    // Discovery rails: single page each (no multi-page backfill bursts on startup).
+    // Verification/failure simply omits the rails.
     void fetchBackfilled((p) => desktop.api.getCatalog({ feed: 'most-popular', page: p }), 5, {
-      maxPages: 3,
+      maxPages: 1,
     })
       .then((res) => {
         if (!cancelled && !res.verificationRequired) setPopular(res.items);
       })
       .catch(() => undefined);
-    void fetchBackfilled((p) => desktop.api.getCatalog({ feed: 'latest', page: p }), 10)
+    void fetchBackfilled((p) => desktop.api.getCatalog({ feed: 'latest', page: p }), 10, {
+      maxPages: 1,
+    })
       .then((res) => {
         if (!cancelled && !res.verificationRequired) setLatest(res.items);
       })
@@ -394,7 +404,7 @@ export default function DashboardPage({ onOpenVideo, onOpenLibraryTab, onOpenCat
                   key={item.videoId}
                   type="button"
                   className={styles.offlineCard}
-                  onClick={() => onOpenVideo(item.videoId, item.pageUrl)}
+                  onClick={() => playOffline(item.videoId, item.pageUrl)}
                 >
                   <MirrorImage src={item.posterUrl} alt={item.title} className={styles.offlineThumb} />
                   <span className={styles.offlineTitle}>{item.title}</span>

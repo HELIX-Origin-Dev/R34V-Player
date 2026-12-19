@@ -87,6 +87,7 @@ function Shell() {
   const { route, navigate, replace, back, canBack } = useRoute();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [offlineIds, setOfflineIds] = useState<Set<number>>(new Set());
   const [pinVerified, setPinVerified] = useState(false);
   const [bossVisible, setBossVisible] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -104,12 +105,20 @@ function Shell() {
       .get()
       .then((v) => !cancelled && setSettings(v))
       .catch(() => undefined);
+    void desktop.library
+      .get()
+      .then((lib) => !cancelled && setOfflineIds(new Set(lib.offline.map((i) => i.videoId))))
+      .catch(() => undefined);
 
     const offSettings = desktop.on.settingsChanged((next) => setSettings(next));
+    const offLibrary = desktop.on.libraryChanged((lib) =>
+      setOfflineIds(new Set(lib.offline.map((i) => i.videoId)))
+    );
     const offBoss = desktop.on.bossKey(() => setBossVisible((v) => !v));
     return () => {
       cancelled = true;
       offSettings();
+      offLibrary();
       offBoss();
     };
     // Bridge identity is stable for the app lifetime — load once on mount.
@@ -153,6 +162,25 @@ function Shell() {
   const dockItems = isMobile ? MOBILE_DOCK_ITEMS : DOCK_ITEMS;
   const showBrowseSwitcher =
     isMobile && (route.kind === 'discover' || route.kind === 'catalog' || route.kind === 'taxonomies');
+
+  function openVideo(videoId: number, url?: string): void {
+    // When a downloaded copy exists and the user chose the OS default
+    // media player in Settings, open the local file directly; otherwise
+    // open VideoPage (which defaults to playing the downloaded copy).
+    if (offlineIds.has(videoId) && settings?.offlinePlaybackMode === 'system') {
+      void desktop?.downloads.openFile(videoId).catch(() => undefined);
+      return;
+    }
+    navigate({ kind: 'video', videoId, url });
+  }
+
+  function playOffline(videoId: number, url?: string): void {
+    if (settings?.offlinePlaybackMode === 'system') {
+      void desktop?.downloads.openFile(videoId).catch(() => undefined);
+      return;
+    }
+    navigate({ kind: 'video', videoId, url });
+  }
 
   return (
     <div className={styles.shell} data-sfw={settings?.sfwBlurThumbnails ? 'true' : undefined}>
@@ -207,7 +235,8 @@ function Shell() {
       <main ref={mainRef} className={styles.main} onScroll={onMainScroll}>
         {route.kind === 'dashboard' && (
           <DashboardPage
-            onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })}
+            onOpenVideo={openVideo}
+            onPlayOffline={playOffline}
             onOpenLibraryTab={(tab) => navigate({ kind: 'library', tab })}
             onOpenCatalog={(next) => navigate(next)}
             onOpenDownloads={() => navigate({ kind: 'downloads' })}
@@ -215,18 +244,22 @@ function Shell() {
         )}
         {route.kind === 'discover' && (
           <DiscoverPage
-            onOpenVideo={(video) => navigate({ kind: 'video', videoId: video.id, url: video.url })}
+            page={route.page ?? 1}
+            onPageChange={(page) => replace({ kind: 'discover', page })}
+            onOpenVideo={(video) => openVideo(video.id, video.url)}
             onOpenCatalog={(next) => navigate(next)}
           />
         )}
         {route.kind === 'catalog' && (
           <CatalogPage
             route={route}
-            onOpenVideo={(video) => navigate({ kind: 'video', videoId: video.id, url: video.url })}
+            onOpenVideo={(video) => openVideo(video.id, video.url)}
             onFiltersChange={(patch) => replace({ ...route, ...patch, page: 1 })}
+            onSortChange={(sortBy) => replace({ ...route, sortBy: sortBy || undefined, page: 1 })}
+            onPageChange={(page) => replace({ ...route, page })}
             onSearch={(text) => {
               const videoId = parseVideoIdFromUrl(text);
-              if (videoId !== null) navigate({ kind: 'video', videoId, url: text });
+              if (videoId !== null) openVideo(videoId, text);
               else navigate({ kind: 'catalog', feed: 'search', query: text });
             }}
           />
@@ -235,7 +268,7 @@ function Shell() {
           <VideoPage
             videoId={route.videoId}
             url={route.url}
-            onOpenVideo={(id, videoUrl) => navigate({ kind: 'video', videoId: id, url: videoUrl })}
+            onOpenVideo={openVideo}
             onOpenCatalog={(next) => navigate(next)}
           />
         )}
@@ -243,11 +276,12 @@ function Shell() {
           <LibraryPage
             tab={route.tab}
             onSelectTab={(tab) => replace({ kind: 'library', tab })}
-            onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })}
+            onOpenVideo={openVideo}
+            onPlayOffline={playOffline}
           />
         )}
         {route.kind === 'downloads' && (
-          <DownloadsPage onOpenVideo={(videoId, url) => navigate({ kind: 'video', videoId, url })} />
+          <DownloadsPage onOpenVideo={openVideo} onPlayOffline={playOffline} />
         )}
         {route.kind === 'taxonomies' && (
           <TaxonomiesPage

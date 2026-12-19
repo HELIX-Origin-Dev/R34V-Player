@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Download,
   Eye,
+  FolderDown,
+  Globe,
   Heart,
   ListPlus,
   Loader2,
@@ -18,7 +20,9 @@ import type {
   AppSettings,
   AuthState,
   LibraryState,
+  OfflineVideoItem,
   TagChipState,
+  TaxonomyRef,
   VideoDetail,
 } from '@shared/types';
 import { cycleTagChip } from '@shared/hardFilter';
@@ -41,10 +45,48 @@ interface VideoPageProps {
 
 type TaxonomyGroup = 'categories' | 'models' | 'tags';
 
+function offlineRefs(names: string[], kind: TaxonomyGroup): TaxonomyRef[] {
+  return names.map((name) => {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return { id: null, name, slug, url: `/${kind}/${slug}/` };
+  });
+}
+
+function buildOfflineDetail(item: OfflineVideoItem): VideoDetail {
+  return {
+    id: item.videoId,
+    title: item.title,
+    url: item.pageUrl,
+    posterUrl: item.posterUrl,
+    durationText: item.durationText,
+    durationSec: item.durationSec,
+    viewsText: '',
+    addedText: '',
+    ratingPct: 0,
+    votesCount: 0,
+    description: '',
+    uploader: null,
+    categories: offlineRefs(item.categories ?? [], 'categories'),
+    models: offlineRefs(item.models ?? [], 'models'),
+    tags: offlineRefs(item.tags ?? [], 'tags'),
+    sources: [],
+    timeline: null,
+    isFavorited: false,
+    isSubscribedUploader: false,
+    comments: [],
+    relatedVideos: [],
+  };
+}
+
 export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: VideoPageProps) {
   const { t } = useI18n();
   const [detail, setDetail] = useState<VideoDetail | null>(null);
+  const [offlineOnly, setOfflineOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingOnline, setLoadingOnline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verification, setVerification] = useState(false);
   const [qualityLabel, setQualityLabel] = useState('');
@@ -57,47 +99,76 @@ export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: 
   const [localFav, setLocalFav] = useState(false);
   const [accountFav, setAccountFav] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [vote, setVote] = useState<'like' | 'dislike' | null>(null);
+  const reqIdRef = useRef(0);
   const desktop = window.desktop;
 
-  const load = useCallback(async () => {
-    if (!desktop) {
-      setError(t('common-bridgeUnavailable'));
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setVerification(false);
-    try {
-      const [loaded, loadedSettings, loadedLibrary, loadedAuth] = await Promise.all([
-        desktop.api.getVideoDetail(url ?? videoId),
-        desktop.settings.get().catch(() => null),
-        desktop.library.get().catch(() => null),
-        desktop.auth.getState().catch(() => null),
-      ]);
-      setDetail(loaded);
-      setSettings(loadedSettings);
-      setLibrary(loadedLibrary);
-      setAuthState(loadedAuth);
-      setLocalFav((loadedLibrary?.localFavorites ?? []).some((f) => f.videoId === loaded.id));
-      setAccountFav(loaded.isFavorited);
-      setSubscribed(loaded.isSubscribedUploader);
-      const preferred = loadedSettings?.preferredQuality;
-      const offlineItem = (loadedLibrary?.offline ?? []).find((i) => i.videoId === loaded.id);
-      const initial =
-        loaded.sources.find((s) => s.label === offlineItem?.qualityLabel)?.label ??
-        loaded.sources.find((s) => s.label === preferred)?.label ??
-        loaded.sources[0]?.label ??
-        '';
-      setQualityLabel(initial);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (message.includes('VERIFICATION_REQUIRED')) setVerification(true);
-      else setError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [desktop, url, videoId, t]);
+  const load = useCallback(
+    async (opts: { forceOnline?: boolean } = {}) => {
+      if (!desktop) {
+        setError(t('common-bridgeUnavailable'));
+        setLoading(false);
+        return;
+      }
+      const reqId = ++reqIdRef.current;
+      if (opts.forceOnline) setLoadingOnline(true);
+      else setLoading(true);
+      setError(null);
+      setVerification(false);
+      setVote(null);
+      try {
+        const [loadedSettings, loadedLibrary, loadedAuth] = await Promise.all([
+          desktop.settings.get().catch(() => null),
+          desktop.library.get().catch(() => null),
+          desktop.auth.getState().catch(() => null),
+        ]);
+        if (reqId !== reqIdRef.current) return;
+        setSettings(loadedSettings);
+        setLibrary(loadedLibrary);
+        setAuthState(loadedAuth);
+
+        const offlineItem = (loadedLibrary?.offline ?? []).find((i) => i.videoId === videoId);
+        // Play downloaded copies immediately with zero network calls unless
+        // the user explicitly asks to fetch online metadata/comments/qualities.
+        if (offlineItem && !opts.forceOnline) {
+          const synth = buildOfflineDetail(offlineItem);
+          setDetail(synth);
+          setOfflineOnly(true);
+          setLocalFav((loadedLibrary?.localFavorites ?? []).some((f) => f.videoId === synth.id));
+          setAccountFav(false);
+          setSubscribed(false);
+          setQualityLabel(offlineItem.qualityLabel);
+          return;
+        }
+
+        const loaded = await desktop.api.getVideoDetail(url ?? videoId);
+        if (reqId !== reqIdRef.current) return;
+        setDetail(loaded);
+        setOfflineOnly(false);
+        setLocalFav((loadedLibrary?.localFavorites ?? []).some((f) => f.videoId === loaded.id));
+        setAccountFav(loaded.isFavorited);
+        setSubscribed(loaded.isSubscribedUploader);
+        const preferred = loadedSettings?.preferredQuality;
+        const initial =
+          loaded.sources.find((s) => s.label === offlineItem?.qualityLabel)?.label ??
+          loaded.sources.find((s) => s.label === preferred)?.label ??
+          loaded.sources[0]?.label ??
+          '';
+        setQualityLabel(initial);
+      } catch (err) {
+        if (reqId !== reqIdRef.current) return;
+        const message = err instanceof Error ? err.message : String(err);
+        if (message.includes('VERIFICATION_REQUIRED')) setVerification(true);
+        else setError(message);
+      } finally {
+        if (reqId === reqIdRef.current) {
+          setLoading(false);
+          setLoadingOnline(false);
+        }
+      }
+    },
+    [desktop, url, videoId, t]
+  );
 
   useEffect(() => {
     void load();
@@ -396,29 +467,64 @@ export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: 
           >
             {inQueue ? <Check size={16} aria-hidden /> : <ListPlus size={16} aria-hidden />} {t('video-queue')}
           </button>
-          <button type="button" className={styles.actionButton} onClick={() => void startDownload()} title={t('video-downloadTitle')}>
-            <Download size={16} aria-hidden /> {t('video-download')}
-          </button>
-          {signedIn && (
-            <>
-              <button
-                type="button"
-                className={styles.actionButton}
-                onClick={() => void desktop?.auth.rateVideo(detail.id, true).catch(() => undefined)}
-                aria-label={t('video-like')}
-              >
-                <ThumbsUp size={16} aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={styles.actionButton}
-                onClick={() => void desktop?.auth.rateVideo(detail.id, false).catch(() => undefined)}
-                aria-label={t('video-dislike')}
-              >
-                <ThumbsDown size={16} aria-hidden />
-              </button>
-            </>
+          {library?.offline.some((i) => i.videoId === detail.id) && (
+            <button
+              type="button"
+              className={styles.actionButton}
+              onClick={() =>
+                void desktop?.downloads.openOfflineFolder(detail.id).catch(() => undefined)
+              }
+              title={t('library-revealFile')}
+            >
+              <FolderDown size={16} aria-hidden /> {t('library-revealFile')}
+            </button>
           )}
+          {offlineOnly ? (
+            <button
+              type="button"
+              className={styles.actionButton}
+              disabled={loadingOnline}
+              onClick={() => void load({ forceOnline: true })}
+            >
+              <Globe size={16} aria-hidden /> {loadingOnline ? t('common-loading') : t('video-loadOnline')}
+            </button>
+          ) : (
+            <button type="button" className={styles.actionButton} onClick={() => void startDownload()} title={t('video-downloadTitle')}>
+              <Download size={16} aria-hidden /> {t('video-download')}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`${styles.actionButton} ${vote === 'like' ? styles.actionLikeActive : styles.actionLike}`}
+            onClick={() => {
+              const next = vote === 'like' ? null : 'like';
+              setVote(next);
+              if (signedIn && next === 'like') {
+                void desktop?.auth.rateVideo(detail.id, true).catch(() => undefined);
+              }
+            }}
+            aria-pressed={vote === 'like'}
+            aria-label={t('video-like')}
+            title={t('video-like')}
+          >
+            <ThumbsUp size={16} aria-hidden fill={vote === 'like' ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.actionButton} ${vote === 'dislike' ? styles.actionDislikeActive : styles.actionDislike}`}
+            onClick={() => {
+              const next = vote === 'dislike' ? null : 'dislike';
+              setVote(next);
+              if (signedIn && next === 'dislike') {
+                void desktop?.auth.rateVideo(detail.id, false).catch(() => undefined);
+              }
+            }}
+            aria-pressed={vote === 'dislike'}
+            aria-label={t('video-dislike')}
+            title={t('video-dislike')}
+          >
+            <ThumbsDown size={16} aria-hidden fill={vote === 'dislike' ? 'currentColor' : 'none'} />
+          </button>
           {detail.uploader && signedIn && (
             <button
               type="button"

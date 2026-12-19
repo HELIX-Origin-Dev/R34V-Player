@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, EyeOff, Loader2, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, EyeOff, Loader2, Search } from 'lucide-react';
 import type {
   AppSettings,
   CatalogQuery,
@@ -9,10 +9,10 @@ import type {
   VideoSummary,
 } from '@shared/types';
 import { cycleTagChip } from '@shared/hardFilter';
-import { fetchBackfilled } from '../app/feedPaging';
 import { useI18n } from '../i18n/I18nProvider';
 import type { TFunction } from '../i18n/index';
-import type { Route } from '../app/route';
+import { type Route } from '../app/route';
+import { useIsMobile } from '../app/useIsMobile';
 import BrowseFilters, { type BrowseFilterValues } from '../components/BrowseFilters';
 import TagChip from '../components/TagChip';
 import VerificationPanel from '../components/VerificationPanel';
@@ -21,8 +21,9 @@ import styles from './CatalogPage.module.scss';
 
 type CatalogRoute = Extract<Route, { kind: 'catalog' }>;
 
-/** Fixed grid: seven across × three rows. */
-const TARGET_VISIBLE = 21;
+/** Strict desktop grid standard: eight across × four rows (32 slots); mobile single-column × 8. */
+const DESKTOP_PAGE_SIZE = 32;
+const MOBILE_PAGE_SIZE = 8;
 
 const SORT_VALUES: SortOption[] = [
   '',
@@ -101,26 +102,50 @@ interface CatalogPageProps {
   onOpenVideo: (video: VideoSummary) => void;
   /** Browse filter changes replace this route (page resets to 1 in App). */
   onFiltersChange?: (next: BrowseFilterValues) => void;
+  /** Sort changes replace this route (page resets to 1 in App). */
+  onSortChange?: (sortBy: SortOption) => void;
+  /** Page turns replace the route page so Back returns to the exact page. */
+  onPageChange?: (page: number) => void;
   /** Search submit (App owns routing; pasted video URLs open directly). */
   onSearch: (text: string) => void;
 }
 
-export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSearch }: CatalogPageProps) {
+export default function CatalogPage({
+  route,
+  onOpenVideo,
+  onFiltersChange,
+  onSortChange,
+  onPageChange,
+  onSearch,
+}: CatalogPageProps) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
+  const pageSize = isMobile ? MOBILE_PAGE_SIZE : DESKTOP_PAGE_SIZE;
   const [items, setItems] = useState<VideoSummary[]>([]);
-  const [sortBy, setSortBy] = useState<SortOption>(route.sortBy ?? '');
+  const [localSortBy, setLocalSortBy] = useState<SortOption>(route.sortBy ?? '');
+  const [localPage, setLocalPage] = useState<number>(Math.max(1, route.page ?? 1));
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verification, setVerification] = useState(false);
-  const [exhausted, setExhausted] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
   const [hiddenTotal, setHiddenTotal] = useState(0);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [queryDraft, setQueryDraft] = useState(route.feed === 'search' ? (route.query ?? '') : '');
 
+  const sortBy: SortOption = onSortChange ? (route.sortBy ?? '') : localSortBy;
+  const page = Math.max(1, onPageChange ? (route.page ?? 1) : localPage);
+
   useEffect(() => {
     if (route.feed === 'search') setQueryDraft(route.query ?? '');
   }, [route.feed, route.query]);
+
+  useEffect(() => {
+    if (!onSortChange) setLocalSortBy(route.sortBy ?? '');
+  }, [onSortChange, route.sortBy]);
+
+  useEffect(() => {
+    if (!onPageChange) setLocalPage(Math.max(1, route.page ?? 1));
+  }, [onPageChange, route.page]);
 
   // Search lives here (its consuming page), not the titlebar. The
   // submit itself is App's (routing + pasted-URL handling).
@@ -129,44 +154,45 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
     const text = queryDraft.trim();
     if (text) onSearch(text);
   };
-  const lastPageRef = useRef(0);
-  const hiddenRef = useRef(0);
+  const reqIdRef = useRef(0);
   const desktop = window.desktop;
 
-  const fetchPage = useCallback(
-    async (page: number) => {
-      if (!desktop) throw new Error('Bridge unavailable');
-      const result = await desktop.api.getCatalog(queryFromRoute(route, page, sortBy));
-      hiddenRef.current += result.hiddenCount;
-      return result;
+  const loadPage = useCallback(
+    async (force = false) => {
+      if (!desktop) {
+        setError('Bridge unavailable');
+        setLoading(false);
+        return;
+      }
+      const reqId = ++reqIdRef.current;
+      setLoading(true);
+      setError(null);
+      setVerification(false);
+      try {
+        const res = await desktop.api.getFeedPage({
+          query: queryFromRoute(route, 1, sortBy),
+          page,
+          pageSize,
+          forceRefresh: force,
+        });
+        if (reqId !== reqIdRef.current) return;
+        setItems(res.items.slice(0, pageSize));
+        setHasNext(res.hasNext);
+        setVerification(res.verificationRequired);
+        setHiddenTotal(res.hiddenCount);
+      } catch (err) {
+        if (reqId !== reqIdRef.current) return;
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (reqId === reqIdRef.current) setLoading(false);
+      }
     },
-    [desktop, route, sortBy]
+    [desktop, route, sortBy, page, pageSize]
   );
 
-  const loadInitial = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setVerification(false);
-    hiddenRef.current = 0;
-    try {
-      const res = await fetchBackfilled(fetchPage, TARGET_VISIBLE, {
-        startPage: route.page ?? 1,
-      });
-      lastPageRef.current = res.lastPage;
-      setItems(res.items);
-      setExhausted(res.exhausted);
-      setVerification(res.verificationRequired);
-      setHiddenTotal(hiddenRef.current);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchPage, route.page]);
-
   useEffect(() => {
-    void loadInitial();
-  }, [loadInitial]);
+    void loadPage();
+  }, [loadPage]);
 
   // Settings (chip states) + live updates.
   useEffect(() => {
@@ -183,26 +209,17 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
     };
   }, [desktop]);
 
-  async function loadMore(): Promise<void> {
-    if (loadingMore || exhausted) return;
-    setLoadingMore(true);
-    setError(null);
-    try {
-      const res = await fetchBackfilled(fetchPage, TARGET_VISIBLE, {
-        startPage: lastPageRef.current + 1,
-      });
-      lastPageRef.current = res.lastPage;
-      setItems((prev) => {
-        const seen = new Set(prev.map((v) => v.id));
-        return [...prev, ...res.items.filter((v) => !seen.has(v.id))];
-      });
-      setExhausted(res.exhausted);
-      setHiddenTotal(hiddenRef.current);
-      if (res.verificationRequired) setVerification(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoadingMore(false);
+  function goToPage(nextPage: number): void {
+    const clamped = Math.max(1, nextPage);
+    if (onPageChange) onPageChange(clamped);
+    else setLocalPage(clamped);
+  }
+
+  function changeSort(nextSort: SortOption): void {
+    if (onSortChange) onSortChange(nextSort);
+    else {
+      setLocalSortBy(nextSort);
+      setLocalPage(1);
     }
   }
 
@@ -239,10 +256,10 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
     // intent but cannot match cards yet (detail-page chips carry ids).
     try {
       await desktop.settings.update({ hardFilter: { ...nextHf, enabled: true } });
-      await loadInitial();
+      await loadPage(true);
     } catch {
       // surfaces via settings subscription failure silently; reload anyway
-      await loadInitial();
+      await loadPage(true);
     }
   }
 
@@ -268,7 +285,7 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
             <span className={styles.visuallyHidden}>{t('catalog-sortBy')}</span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              onChange={(e) => changeSort(e.target.value as SortOption)}
               aria-label={t('catalog-sortBy')}
             >
               {SORT_VALUES.map((value) => (
@@ -307,7 +324,7 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
       )}
 
       {verification ? (
-        <VerificationPanel onRetry={() => void loadInitial()} />
+        <VerificationPanel onRetry={() => void loadPage(true)} />
       ) : loading ? (
         <p className={styles.status} role="status">
           <Loader2 size={18} className={styles.spinner} aria-hidden /> {t('common-loading')}
@@ -315,7 +332,7 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
       ) : error ? (
         <div className={styles.status} role="alert">
           <p>{error}</p>
-          <button type="button" className={styles.retryButton} onClick={() => void loadInitial()}>
+          <button type="button" className={styles.retryButton} onClick={() => void loadPage(true)}>
             {t('common-retry')}
           </button>
         </div>
@@ -328,15 +345,26 @@ export default function CatalogPage({ route, onOpenVideo, onFiltersChange, onSea
               <VideoCard key={video.id} video={video} onOpen={onOpenVideo} />
             ))}
           </div>
-          {!exhausted && (
-            <button
-              type="button"
-              className={styles.loadMore}
-              disabled={loadingMore}
-              onClick={() => void loadMore()}
-            >
-              {loadingMore ? t('common-loading') : t('common-loadMore')}
-            </button>
+          {(page > 1 || hasNext) && (
+            <nav className={styles.pager} aria-label={t('directory-pagerLabel')}>
+              <button
+                type="button"
+                className={styles.pageButton}
+                disabled={page <= 1 || loading}
+                onClick={() => goToPage(page - 1)}
+              >
+                <ChevronLeft size={16} aria-hidden /> {t('common-previous')}
+              </button>
+              <span className={styles.pageLabel}>{t('directory-pageLabel', { page })}</span>
+              <button
+                type="button"
+                className={styles.pageButton}
+                disabled={!hasNext || loading}
+                onClick={() => goToPage(page + 1)}
+              >
+                {t('common-next')} <ChevronRight size={16} aria-hidden />
+              </button>
+            </nav>
           )}
         </>
       )}
