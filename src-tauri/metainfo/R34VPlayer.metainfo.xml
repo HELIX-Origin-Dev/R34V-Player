@@ -19,6 +19,7 @@
   <categories>
     <category>Network</category>
     <category>AudioVideo</category>
+    <category>Video</category>
   </categories>
   <icon type="stock">r34v-player</icon>
   <launchable type="desktop-id">R34VPlayer.desktop</launchable>
