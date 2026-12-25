@@ -6,7 +6,7 @@ Native cross-platform client for `rule34video.com`, built on Tauri v2 (Rust back
 
 | Area | Current State | Notes |
 | --- | --- | --- |
-| Release Status | `v0.8.0-rc.2` (complete) | 17/17 assets attached; ready for `v0.8.0` promotion |
+| Release Status | `v0.8.0-rc.3` (preparing) | Includes Linux Internet+Multimedia desktop categories; promotes to `v0.8.0` |
 | Runtime & Persistence | ✅ Live | Tauri v2 + dedicated Rust `CacheWorker` SQLite thread (`taurifier-store.db`) |
 | Site Integration | ✅ Live | Live-verified KVS catalog/detail/taxonomy parser, `flag1` groups (incl. `Iwara`), direct auth |
 | Theme & UI | ✅ Live | Cross-OS device theme (incl. multi-DE Linux), 5-page dock, gapless Settings masonry |
@@ -40,12 +40,12 @@ flowchart LR
 
 | Milestone | Status | Scope |
 | --- | --- | --- |
-| `v0.8.0` Promotion | Ready | `v0.8.0-rc.2` has 17/17 assets attached; hourly `release.yml` promotes it to stable `v0.8.0` |
+| `v0.8.0` Promotion | Preparing | Complete `v0.8.0-rc.3` and let hourly `release.yml` promote it to stable `v0.8.0` |
 | Custom Local Collections | Planned | Extend `+ Add to` with user-created playlists/collections |
 | Follows & Notifications | Planned | Follow uploaders/models with background checks and in-app bell popout |
 | LAN / QR Send-To-Device | Planned | Optional tokenized local-network transfer for downloaded videos |
 
 - **Release & Core Growth:**
-  - Promote `v0.8.0-rc.2` (17/17 assets attached) to stable `v0.8.0` via the hourly `release.yml` promotion run.
+  - Promote `v0.8.0-rc.3` to stable `v0.8.0` via the hourly `release.yml` promotion run once all platform assets verify cleanly.
   - Add user-defined local collections alongside Favourites and Watch Queue inside the unified `+ Add to` menu.
   - Add Follows with background update checks and an in-app notifications popout, plus optional LAN/QR device hand-off for offline videos.

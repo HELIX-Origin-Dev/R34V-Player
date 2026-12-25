@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Linux desktop menu categories:** updated the `.desktop` template, AppStream metainfo, and fallback desktop entry to declare `Categories=Network;AudioVideo;Video;` so R34V Player appears under both **Internet** and **Multimedia** instead of Lost & Found on FreeDesktop/KDE menus.
 - **Taxonomy autocomplete & numeric tag parsing:** updated `suggestTaxonomy` and `parseTaxonomyList` for current `rule34video.com` responses and added CDN capability wildcards so video posters and streams load reliably in native WebViews.
 
 ## [0.7.0] - 2026-12-18
