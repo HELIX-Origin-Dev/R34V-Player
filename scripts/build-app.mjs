@@ -61,6 +61,7 @@ const tauriMerge = configPath
 
 const OUT =
   process.env.R34V_BUILD_OUT ||
+  process.env.HELIX_BUILD_OUT ||
   path.join(root, '..', 'profile-test', 'R34VPlayerApp');
 const version = readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
 // Identifier comes from the template conf (source of truth) — older
@@ -71,10 +72,10 @@ const identifier = JSON.parse(
 ).identifier;
 
 const INTERNAL_URLS =
-  '.*?(nhentai\\.net|google\\.com|cloudflare\\.com).*?';
+  '.*?(rule34video\\.com|google\\.com|cloudflare\\.com).*?';
 
 const options = {
-  targetUrl: 'https://nhentai.net',
+  targetUrl: 'https://rule34video.com',
   out: OUT,
   name: 'R34V Player',
   template: root,
@@ -100,8 +101,8 @@ const { buildTaurifierApp } = await import(pathToFileURL(resolveMain()).href);
 const t0 = Date.now();
 try {
   await buildTaurifierApp(options);
-  console.log(`NH BUILD EXIT=0 elapsed=${Math.round((Date.now() - t0) / 1000)}s`);
+  console.log(`R34V BUILD EXIT=0 elapsed=${Math.round((Date.now() - t0) / 1000)}s`);
 } catch (e) {
-  console.log(`NH BUILD FAILED elapsed=${Math.round((Date.now() - t0) / 1000)}s: ${e?.message || e}`);
+  console.log(`R34V BUILD FAILED elapsed=${Math.round((Date.now() - t0) / 1000)}s: ${e?.message || e}`);
   process.exit(1);
 }
