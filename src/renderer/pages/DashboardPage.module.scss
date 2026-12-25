@@ -1,18 +1,19 @@
+// Dashboard — Popular spotlight hero, status bar, Continue Watching carousel,
+// asymmetric multi-width edge-aligned widget split, and Latest videos rail.
 @use 'tokens' as t;
 
-// Dashboard — media-player home screen. Pattern adapted from the proven
-// reader-app dashboard (stat cards over purpose-sized panels on a
-// 6-column grid) with Plex/Jellyfin home-screen surfaces: hero resume
-// banner, wide 16:9 Continue tiles with play overlay + progress, a
-// distinct Up Next rail. Slots keep fixed minimum sizes whether
-// populated or showing the empty state — no dead space, no shrink.
 .page {
   display: flex;
   flex-direction: column;
   gap: t.$space-5;
-  padding: t.$space-6;
-  max-width: 100rem;
-  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: t.$space-4;
+  flex-wrap: wrap;
 }
 
 .pageTitle {
@@ -27,84 +28,30 @@
   font-size: t.$font-size-sm;
 }
 
-// ── Hero resume banner ─────────────────────────────────────────────────────
-.hero {
-  position: relative;
-  height: 19rem;
-  border-radius: t.$radius-lg;
-  overflow: hidden;
-  border: 1px solid t.$color-border-strong;
-  background-color: t.$color-surface;
-  box-shadow: t.$shadow-inset-bevel;
-  flex: none;
-}
-
-.heroArt {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.heroShade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.82) 0%,
-    rgba(0, 0, 0, 0.35) 45%,
-    rgba(0, 0, 0, 0.08) 100%
-  );
-}
-
-.heroBody {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+.headerActions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: t.$space-1;
-  padding: t.$space-5;
-  color: #fff;
+  gap: t.$space-2;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
-.heroKicker {
-  margin: 0;
-  font-size: t.$font-size-xs;
-  font-weight: t.$font-weight-bold;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: t.$color-accent-text;
-}
-
-.heroTitle {
-  margin: 0;
-  font-size: t.$font-size-2xl;
-  line-height: t.$line-height-tight;
-  max-width: 42rem;
-}
-
-.heroMeta {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: t.$font-size-sm;
-}
-
-.heroPlay {
+.primaryButton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: t.$space-2;
-  margin-top: t.$space-2;
-  padding: t.$space-2 t.$space-5;
-  border-radius: t.$radius-sm;
+  height: t.$btn-height;
+  padding: 0 t.$btn-padding-x;
   background: t.$gradient-btn-primary;
   border: 1px solid t.$color-accent-deep;
+  border-radius: t.$radius-sm;
   box-shadow: t.$shadow-inset-bevel;
   color: t.$color-on-accent;
+  font-size: t.$btn-font-size;
   font-weight: t.$font-weight-semibold;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  white-space: nowrap;
 
   &:hover {
     background: t.$gradient-btn-primary-hover;
@@ -117,13 +64,221 @@
   }
 }
 
-// ── Stat cards ─────────────────────────────────────────────────────────────
-.stats {
-  // Single row of seven stat cards — always one row (cards squeeze and
-  // labels truncate on narrow windows rather than wrapping).
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-2;
+  height: t.$btn-height;
+  padding: 0 t.$btn-padding-x;
+  background: t.$gradient-btn;
+  border: 1px solid t.$color-bar-edge-dark;
+  border-radius: t.$radius-sm;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-text-muted;
+  font-size: t.$btn-font-size;
+  font-weight: t.$font-weight-medium;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: t.$gradient-btn-hover;
+    border-color: t.$color-accent;
+    color: t.$color-text;
+  }
+
+  &:active:not(:disabled) {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
+  }
+}
+
+// ── Popular spotlight hero ─────────────────────────────────────────────────
+.popularHero {
+  position: relative;
+  height: 17rem;
+  border-radius: t.$radius-lg;
+  border: 1px solid t.$color-border-strong;
+  background: t.$gradient-panel;
+  box-shadow: t.$shadow-inset-bevel;
+  overflow: hidden;
+
+  @media (max-height: 500px) {
+    height: 10rem;
+  }
+
+  @media (max-width: 640px) {
+    height: 12.5rem;
+  }
+}
+
+.popularHeroCard {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.popularHeroCover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.popularHeroOverlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  padding: t.$space-4;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.84));
+  color: #fff;
+}
+
+.popularHeroBadges {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+}
+
+.popularHeroBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem t.$space-2;
+  border-radius: t.$radius-full;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: t.$font-size-xs;
+  font-weight: t.$font-weight-semibold;
+}
+
+.popularHeroHd {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem t.$space-2;
+  border-radius: t.$radius-sm;
+  background: t.$color-accent;
+  color: t.$color-on-accent;
+  font-size: 0.65rem;
+  font-weight: t.$font-weight-bold;
+  letter-spacing: 0.04em;
+}
+
+.popularHeroTitle {
+  font-size: t.$font-size-xl;
+  font-weight: t.$font-weight-semibold;
+  line-height: t.$line-height-tight;
+  max-width: 48rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.popularHeroMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: t.$space-3;
+  font-size: t.$font-size-xs;
+  color: rgba(255, 255, 255, 0.88);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+.popularHeroPlayCue {
+  padding: 0.12rem t.$space-2;
+  border-radius: t.$radius-full;
+  background: t.$color-accent;
+  color: t.$color-on-accent;
+  font-weight: t.$font-weight-semibold;
+}
+
+.popularHeroDots {
+  position: absolute;
+  top: t.$space-3;
+  right: t.$space-3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: t.$space-1;
+  max-width: 70%;
+}
+
+.popularHeroDot {
+  width: 0.55rem;
+  height: 0.55rem;
+  padding: 0;
+  border-radius: t.$radius-full;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.popularHeroDotActive {
+  background: t.$color-accent;
+  border-color: t.$color-on-accent;
+}
+
+.popularHeroNav {
+  display: none;
+}
+
+@media (max-width: 640px), (max-aspect-ratio: 4/5) {
+  .popularHeroNav {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: t.$radius-sm;
+    border: 1px solid t.$color-bar-edge-dark;
+    background: t.$gradient-btn;
+    box-shadow: t.$shadow-inset-bevel;
+    color: t.$color-text;
+    cursor: pointer;
+  }
+
+  .popularHeroPrev {
+    left: t.$space-2;
+  }
+
+  .popularHeroNext {
+    right: t.$space-2;
+  }
+}
+
+// ── Status / stats bar ─────────────────────────────────────────────────────
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: t.$space-3;
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: t.$space-2;
+  }
 }
 
 .statCard {
@@ -138,6 +293,7 @@
   color: inherit;
   font: inherit;
   text-align: start;
+  cursor: pointer;
 
   &:hover {
     border-color: t.$color-accent;
@@ -174,19 +330,8 @@
   }
 }
 
-.statSub {
-  color: t.$color-text-subtle !important;
-}
-
-// ── Purpose-sized panels (6-column grid) ───────────────────────────────────
-.split {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: t.$space-4;
-  align-items: stretch;
-}
-
-.panel {
+// ── Purpose-built widgets ──────────────────────────────────────────────────
+.widget {
   display: flex;
   flex-direction: column;
   padding: t.$space-4;
@@ -194,66 +339,29 @@
   border: 1px solid t.$color-border-strong;
   border-radius: t.$radius-lg;
   box-shadow: t.$shadow-inset-bevel;
-  overflow: hidden;
+  min-width: 0;
 }
 
-.panelContinue {
-  grid-column: span 4;
-  min-height: 21rem;
-}
-
-.panelNext {
-  grid-column: span 2;
-  min-height: 21rem;
-}
-
-.panelDownloads {
-  grid-column: span 2;
-  min-height: 13rem;
-}
-
-.panelOffline {
-  grid-column: span 4;
-  min-height: 13rem;
-}
-
-@media (max-width: 1100px) {
-  .panelContinue,
-  .panelNext,
-  .panelDownloads,
-  .panelOffline {
-    grid-column: span 3;
-  }
-}
-
-@media (max-width: 720px) {
-  .panelContinue,
-  .panelNext,
-  .panelDownloads,
-  .panelOffline {
-    grid-column: span 6;
-  }
-}
-
-.panelHeader {
+.widgetHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: t.$space-3;
   margin-bottom: t.$space-3;
-  flex: none;
 
   h2 {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: t.$space-2;
     margin: 0;
     font-size: t.$font-size-md;
     font-weight: t.$font-weight-semibold;
+    white-space: nowrap;
   }
 }
 
 .linkButton {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: t.$space-1;
@@ -270,7 +378,6 @@
   }
 }
 
-/* Empty widget state: centred icon disc + one line, filling the slot. */
 .emptyState {
   flex: 1;
   display: flex;
@@ -285,7 +392,7 @@
     margin: 0;
     color: t.$color-text-muted;
     font-size: t.$font-size-sm;
-    max-width: 22rem;
+    max-width: 26rem;
   }
 }
 
@@ -299,93 +406,190 @@
   color: t.$color-accent-text;
 }
 
-// ── Continue Watching tiles (Plex On Deck pattern) ─────────────────────────
-.continueGrid {
+// ── Continue Watching horizontal carousel (Plex/Jellyfin On Deck pattern) ──
+.resumeRail {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: t.$space-4;
-  overflow-y: auto;
-  min-height: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(17rem, 21rem);
+  gap: t.$space-3;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: t.$space-1;
 }
 
-.resumeTile {
+.resumeCard {
   display: flex;
   flex-direction: column;
-  gap: t.$space-1;
-  text-align: start;
+  gap: t.$space-2;
+  padding: t.$space-2;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
   border-radius: t.$radius-md;
-  padding: t.$space-1;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  scroll-snap-align: start;
   min-width: 0;
 
   &:hover {
     background-color: t.$color-surface-hover;
-  }
+    border-color: t.$color-accent;
 
-  &:hover .playBadge {
-    opacity: 1;
+    .playOverlay {
+      opacity: 1;
+    }
   }
 }
 
-.tileArt {
+.resumeArt {
   position: relative;
   display: block;
-  border-radius: t.$radius-md;
-  overflow: hidden;
+  width: 100%;
   aspect-ratio: 16 / 9;
-  background: t.$gradient-gloss, t.$color-surface;
+  border-radius: t.$radius-sm;
+  overflow: hidden;
+  background: t.$color-bg-raised;
 }
 
-.tileThumb {
+.resumeThumb {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.playBadge {
+.playOverlay {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.625rem;
-  height: 2.625rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: t.$radius-full;
-  background-color: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.62);
   color: #fff;
   opacity: 0;
   transition: opacity t.$duration-fast;
   pointer-events: none;
 }
 
-.tileTitle {
-  font-size: t.$font-size-md;
-  font-weight: t.$font-weight-semibold;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.resumeProgressOverlay {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.55);
 }
 
-.tileSub {
-  color: t.$color-text-subtle;
-  font-size: t.$font-size-xs;
+.resumeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+
+  strong {
+    font-size: t.$font-size-sm;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: t.$color-text-muted;
+    font-size: t.$font-size-xs;
+  }
 }
 
-// ── Compact rows (Up Next / Downloads) ─────────────────────────────────────
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+// ── Asymmetric edge-aligned split (7fr wide wall + 5fr stacked sidebar) ────
+.dashCols {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: t.$space-4;
+  align-items: stretch;
+}
+
+.sideStack {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-4;
+  min-width: 0;
+  height: 100%;
+
+  .widget {
+    flex: 1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .dashCols {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── Favourites 16:9 cover wall ─────────────────────────────────────────────
+.favGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  gap: t.$space-3;
+}
+
+.favTile {
   display: flex;
   flex-direction: column;
   gap: t.$space-1;
-  overflow-y: auto;
-  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+
+  &:hover .playOverlay {
+    opacity: 1;
+  }
+
+  strong {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: t.$font-size-sm;
+    line-height: t.$line-height-tight;
+  }
 }
 
-.row {
+.favArt {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: t.$radius-md;
+  border: 1px solid t.$color-border;
+  overflow: hidden;
+  background: t.$color-surface;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+// ── Compact sidebar rows (Downloads & Up Next Queue) ───────────────────────
+.miniList {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+}
+
+.miniRow {
   display: flex;
   align-items: center;
   gap: t.$space-3;
@@ -396,40 +600,39 @@
   border-radius: t.$radius-md;
   color: inherit;
   font: inherit;
+  text-align: start;
   cursor: pointer;
 
   &:hover {
-    background: t.$gradient-gloss, t.$color-surface-hover;
+    background-color: t.$color-surface-hover;
   }
-}
-
-.queueThumb {
-  width: 5.5rem;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: t.$radius-sm;
-  border: 1px solid t.$color-border-strong;
-  background: t.$gradient-gloss, t.$color-surface;
-  box-shadow: t.$shadow-inset-bevel;
-  flex: none;
 }
 
 .queueIndex {
   width: 1.25rem;
-  text-align: center;
   color: t.$color-text-subtle;
-  font-size: t.$font-size-sm;
-  font-weight: t.$font-weight-semibold;
+  font-size: t.$font-size-xs;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   flex: none;
 }
 
-.rowMeta {
+.rowThumb {
+  width: 4.5rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-strong;
+  background: t.$color-surface;
+  flex: none;
+}
+
+.meta {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
   flex: 1;
-  text-align: start;
 
   strong {
     overflow: hidden;
@@ -444,6 +647,11 @@
   }
 }
 
+.rowChevron {
+  flex: none;
+  color: t.$color-text-subtle;
+}
+
 .progressTrack {
   display: block;
   height: 4px;
@@ -454,95 +662,19 @@
   margin-top: 0.2rem;
 }
 
-.tileArt .progressTrack,
-.resumeTile .progressTrack {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 0.25rem;
-  margin-top: 0;
-  background-color: rgba(255, 255, 255, 0.22);
-}
-
 .progressBar {
   display: block;
   height: 100%;
   background: t.$gradient-gloss, t.$color-accent;
 }
 
-// ── Discovery rails (Popular/Latest VideoCard grids) ───────────────────────
-.railGrid {
+// ── Latest Videos dynamic rail ─────────────────────────────────────────────
+.latestRow {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: t.$space-3 t.$space-2;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: 0.65rem;
 
-  @media (max-width: 56rem) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (max-width: 36rem) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-// ── Recent Offline cover grid ──────────────────────────────────────────────
-.offlineGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: t.$space-3;
-}
-
-.offlineCard {
-  display: flex;
-  flex-direction: column;
-  gap: t.$space-1;
-  text-align: start;
-  border-radius: t.$radius-md;
-  padding: t.$space-1;
-  min-width: 0;
-
-  &:hover {
-    background-color: t.$color-surface-hover;
-  }
-}
-
-.offlineThumb {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: t.$radius-md;
-  background: t.$gradient-gloss, t.$color-surface;
-}
-
-.offlineTitle {
-  font-size: t.$font-size-sm;
-  font-weight: t.$font-weight-medium;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardSub {
-  color: t.$color-text-subtle;
-  font-size: t.$font-size-xs;
-}
-
-@media (max-width: 640px) {
-  .page {
-    padding: t.$space-3;
-    gap: t.$space-4;
-  }
-
-  .hero {
-    height: 14rem;
-  }
-
-  .heroBody {
-    padding: t.$space-3;
-  }
-
-  .heroTitle {
-    font-size: t.$font-size-xl;
+  @media (max-width: 640px) {
+    gap: t.$space-2;
   }
 }

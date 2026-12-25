@@ -6,9 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+### Added
+
+- **Tauri v2 rebuild (desktop & mobile):** replaced the Electron shell with a native Tauri v2 + React 19 application backed by a dedicated Rust SQLite worker thread (`taurifier-store.db`), an in-memory TTL API cache, native WebView playback, and per-OS Rust platform modules (`windows`, `macos`, `linux`, `mobile`).
+- **System-derived device theme & all-Linux-DE color mode:** automatically follows OS light/dark mode and accent color across Windows (`UISettings`), macOS (`AppleInterfaceStyle`), Android/iOS, and Linux desktops (`GTK_THEME`, XDG Desktop Portal `org.freedesktop.appearance`, GNOME/Budgie `gsettings`, KDE `kdeglobals`, XFCE `xfconf-query`, Cinnamon/MATE, and GTK 3/4 `settings.ini`).
+- **Purpose-built video Dashboard & consolidated 5-page dock:** redesigned home screen with an auto-cycling Popular spotlight hero, 5-card live status bar, Continue Watching carousel, edge-aligned Favourites wall beside stacked Downloads and Up Next Queue panels, and Latest rail inside a 5-page dock (**Dashboard**, **Discover** [Discover/Catalog/Directory], **Library**, **Downloads**, **Settings**) with bottom-bar Back and dynamic portaled Pagination.
+- **Halloween seasonal icons (Oct 1–31):** added the Halloween icon variant across all 5 platforms alongside Christmas (Dec 1–25) and New Year (Dec 31 + Jan 1), plus a regenerated stamped branding kit and refreshed documentation portal.
+
 ### Changed
 
-- **Tauri rebuild (in progress):** the Electron shell is replaced with a Tauri v2 template application (Rust bridge/store/platform modules, native webviews, system-derived theme, updater + notifications, holiday icon switching). Site wiring (catalog/detail extraction, playback streaming, downloads) follows on the new bridge.
+- **Settings & authentication:** pinned the username/password **Account** sign-in card full-width at the top of Settings, arranged remaining settings cards in a gapless balanced two-column masonry layout, removed external browser-window login, replaced separate Favourite/Site-fav/Queue buttons with a unified `+ Add to` popover menu, and enforced non-toggleable signed-out thumbnail blur with click-to-login redirection.
+- **Two-way sync with removal tombstones:** deleting a synced favourite and resyncing pushes the removal to `rule34video.com` first and never resurrects the removed item.
+
+### Fixed
+
+- **Taxonomy autocomplete & numeric tag parsing:** updated `suggestTaxonomy` and `parseTaxonomyList` for current `rule34video.com` responses and added CDN capability wildcards so video posters and streams load reliably in native WebViews.
 
 ## [0.7.0] - 2026-12-18
 
@@ -96,105 +110,25 @@ Ground-up rebuild of R34V Player on the HELIX Electron standard (Windows/macOS/L
 - **Licence: MIT → GPL-3.0-or-later.** The app statically links full FFmpeg (GPLv3-or-later including libx264/libx265 and FDK-AAC) via the node-av native addon (maximum codec/encoder support, no runtime downloads), so the combined work is now distributed under the GPLv3. Corresponding FFmpeg/node-av sources remain available from their upstream projects.
 
 ### Added
-- **Foundation (rebuild Phase 1a):** modular `scripts/` tooling over a shared
-  kernel (build/check/dev/clean entry points, `--dry-run` everywhere),
-  `VERSION` as the version source of truth, both TypeScript projects
-  (renderer + Electron main/preload/shared), Vite and ESLint configs, the
-  per-OS platform adapter layer (`windows`/`macos`/`linux` — the only place
-  `process.platform` appears), app-directory/logger/window-sizing/navigation
-  services, a minimal `app:`/`win:` IPC contract with the preload bridge, and
-  a boot-shell renderer proving the bridge and per-OS window chrome.
-- **Shared domain contracts (rebuild Phase 1b):** the KVS domain model
-  (catalog/video, taxonomies, hard-filter settings, account, library,
-  downloads, AdShield stats, app settings) plus pure logic — two-layer hard
-  filtering with per-reason hide tallies and account-filter merge, AdShield
-  domain/path/host rules with CDN referer policy, KVS feed-URL shaping and
-  video-id parsing, and duration/byte/Range formatting helpers.
-- **Local store (rebuild Phase 2a):** settings and library (watch history,
-  watch queue, local favourites) persisted as pretty JSON with serialized
-  atomic writes and per-field normalisation (hand-editable files degrade
-  safely), plus a PBKDF2 privacy PIN whose material never reaches the
-  renderer. Settings/library IPC with live change events.
-- **Catalog client + parser (rebuild Phase 2c):** KVS catalog/detail/
-  taxonomy fetching with a two-tier cache and two-layer hard filtering,
-  HTML parsing in a background worker (never on the main thread),
-  account-scoped cache keys, and DDoS-Guard verification challenges
-  surfaced as typed results instead of dead grids.
-- **AdShield (rebuild Phase 2d):** session-wide request interception —
-  curated hard rules plus the EasyList/EasyPrivacy engine loaded in the
-  background, CDN referer synthesis, popunder/navigation blocking with
-  per-kind counters, and a persisted on/off toggle surfaced in live stats.
-- **Auth (rebuild Phase 2e):** username+password sign-in against a
-  persistent session (the password is never stored; only a username hint
-  in the encrypted vault), an embedded SafeBrowser window for sign-in and
-  browser-verification challenges, account-filter sync, and account
-  actions (favourites, playlists, ratings, subscriptions, comments)
-  through the catalog client.
-- **Stream proxy (rebuild Phase 2f):** progressive buffer-to-disk playback
-  over a local media protocol — resilient sequential fetching with range
-  resume, tailing reads, far-seek targeted chunks, automatic token refresh
-  on expired rendition URLs, and a capped on-disk cache.
-- **Download manager (rebuild Phase 2g):** offline MP4 downloads with a
-  persistent queue that survives restarts — concurrency caps, live
-  progress, pause/resume from partial files, cancel/retry/clear, and an
-  offline library playable locally without network.
-- **Discover & Catalog (rebuild Phase 3c):** backfilled fixed grids that
-  stay full despite hard-filter removals (Popular row of five, Latest
-  rows of seven, Catalog 7×3 with load-more), sort controls, hover video
-  previews, taxonomy filter/block chips, and a verification panel for
-  browser-challenge responses.
-- **Video detail & player (rebuild Phase 3d):** enhanced player over the
-  stream proxy (quality switcher, 0.25×–2× speeds, hover scrub previews,
-  loop/A–B, frame stepping, PiP/theater/fullscreen, keyboard shortcuts,
-  resume + history), plus detail actions — favourites, watch queue with
-  autoplay, downloads, ratings, subscriptions, comments, and taxonomy
-  chips carrying real ids.
-- **Boss key (rebuild Phase 2h):** a global hotkey (`Ctrl/Cmd+Shift+B`,
-  opt-in in settings) that instantly hides/shows all windows, with the
-  renderer overlay sync event to follow in the shell rebuild.
-- **FFmpeg libraries (rebuild Phase 2i):** built-in FFmpeg via the full
-  `node-av` bindings (libraries only, nothing to install at runtime) —
-  stream probing with a conservative playability decision, fragmented-MP4
-  transcoding for codecs Chromium cannot play (hardware H.264 where
-  available, libx264 software fallback otherwise), and lossless faststart
-  remux.
-- **Renderer shell (rebuild Phase 3a):** the standard app shell — top bar
-  with back/global search/status pills and per-OS window controls, icon
-  dock, typed routing with per-route scroll restoration, persisted
-  dark/light/system theme, PIN lock and boss-key overlays.
-- **Dashboard (rebuild Phase 3b, redesigned Phase 3e):** media-player home
-  screen — hero resume banner, clickable stat cards, and purpose-sized
-  panels (large Continue Watching tiles with play overlay + progress,
-  compact Up Next/Downloads rows, recent offline covers) on a 6-column
-  grid with fixed slot heights.
-- **Library (rebuild Phase 3e):** one destination with internal tabs —
-  local + account favourites, history with resume positions, reorderable
-  watch queue, live downloads with pause/resume/cancel/retry, and the
-  offline library (deletable, playable without network).
-- **Settings (rebuild Phase 3f):** full settings surface — appearance
-  (colour scheme incl. system), playback (preferred quality, default
-  speed/volume/loop, queue autoplay, FFmpeg transcoding), downloads
-  (folder picker, concurrency), privacy (SFW blur, AdShield, boss key,
-  launch PIN with change/remove, per-environment log levels), hard
-  filtering (muted keywords, duration/rating bounds, blocked/required
-  tag/category/model/uploader lists with site-filter sync), and account
-  (sign-in, browser window, filter sync, sign-out). Passwords are never
-  stored.
-- **Directory (rebuild Phase 3g):** browse the site's categories, tags,
-  models, and playlists from one page — kind tabs, sorting, per-page
-  name filter, and pagination — with each entry opening its catalog.
-- **Localisation infrastructure (rebuild Phase 3h):** every interface
-  string now runs through a Fluent message catalogue (321 English
-  messages, typed ids, plural handling) behind a persisted language
-  setting. English is the only shipped locale — matching the site,
-  which is English-only today — with the machinery ready for more
-  locales if the site ever adds them.
-- **Browse filters bar (catalog):** an All filters toolbar on catalog pages —
-  Tags, Categories, and Artists autocomplete multi-selects (live site
-  suggestions), Type/source groups (Straight, Gay, Futa, Music, Iwara),
-  Date added and Duration presets, and Quality/uploaders filters — with
-  active-filter chips, one-click removal, and clear-all. Filter state rides
-  the catalog route, so Back restores the exact filtered page.
+- **Foundation (rebuild Phase 1a):** modular `scripts/` tooling over a shared kernel (build/check/dev/clean entry points, `--dry-run` everywhere), `VERSION` as the version source of truth, both TypeScript projects (renderer + Electron main/preload/shared), Vite and ESLint configs, the per-OS platform adapter layer (`windows`/`macos`/`linux` — the only place `process.platform` appears), app-directory/logger/window-sizing/navigation services, a minimal `app:`/`win:` IPC contract with the preload bridge, and a boot-shell renderer proving the bridge and per-OS window chrome.
+- **Shared domain contracts (rebuild Phase 1b):** the KVS domain model (catalog/video, taxonomies, hard-filter settings, account, library, downloads, AdShield stats, app settings) plus pure logic — two-layer hard filtering with per-reason hide tallies and account-filter merge, AdShield domain/path/host rules with CDN referer policy, KVS feed-URL shaping and video-id parsing, and duration/byte/Range formatting helpers.
+- **Local store (rebuild Phase 2a):** settings and library (watch history, watch queue, local favourites) persisted as pretty JSON with serialized atomic writes and per-field normalisation (hand-editable files degrade safely), plus a PBKDF2 privacy PIN whose material never reaches the renderer. Settings/library IPC with live change events.
+- **Catalog client + parser (rebuild Phase 2c):** KVS catalog/detail/ taxonomy fetching with a two-tier cache and two-layer hard filtering, HTML parsing in a background worker (never on the main thread), account-scoped cache keys, and DDoS-Guard verification challenges surfaced as typed results instead of dead grids.
+- **AdShield (rebuild Phase 2d):** session-wide request interception — curated hard rules plus the EasyList/EasyPrivacy engine loaded in the background, CDN referer synthesis, popunder/navigation blocking with per-kind counters, and a persisted on/off toggle surfaced in live stats.
+- **Auth (rebuild Phase 2e):** username+password sign-in against a persistent session (the password is never stored; only a username hint in the encrypted vault), an embedded SafeBrowser window for sign-in and browser-verification challenges, account-filter sync, and account actions (favourites, playlists, ratings, subscriptions, comments) through the catalog client.
+- **Stream proxy (rebuild Phase 2f):** progressive buffer-to-disk playback over a local media protocol — resilient sequential fetching with range resume, tailing reads, far-seek targeted chunks, automatic token refresh on expired rendition URLs, and a capped on-disk cache.
+- **Download manager (rebuild Phase 2g):** offline MP4 downloads with a persistent queue that survives restarts — concurrency caps, live progress, pause/resume from partial files, cancel/retry/clear, and an offline library playable locally without network.
+- **Discover & Catalog (rebuild Phase 3c):** backfilled fixed grids that stay full despite hard-filter removals (Popular row of five, Latest rows of seven, Catalog 7×3 with load-more), sort controls, hover video previews, taxonomy filter/block chips, and a verification panel for browser-challenge responses.
+- **Video detail & player (rebuild Phase 3d):** enhanced player over the stream proxy (quality switcher, 0.25×–2× speeds, hover scrub previews, loop/A–B, frame stepping, PiP/theater/fullscreen, keyboard shortcuts, resume + history), plus detail actions — favourites, watch queue with autoplay, downloads, ratings, subscriptions, comments, and taxonomy chips carrying real ids.
+- **Boss key (rebuild Phase 2h):** a global hotkey (`Ctrl/Cmd+Shift+B`, opt-in in settings) that instantly hides/shows all windows, with the renderer overlay sync event to follow in the shell rebuild.
+- **FFmpeg libraries (rebuild Phase 2i):** built-in FFmpeg via the full `node-av` bindings (libraries only, nothing to install at runtime) — stream probing with a conservative playability decision, fragmented-MP4 transcoding for codecs Chromium cannot play (hardware H.264 where available, libx264 software fallback otherwise), and lossless faststart remux.
+- **Renderer shell (rebuild Phase 3a):** the standard app shell — top bar with back/global search/status pills and per-OS window controls, icon dock, typed routing with per-route scroll restoration, persisted dark/light/system theme, PIN lock and boss-key overlays.
+- **Dashboard (rebuild Phase 3b, redesigned Phase 3e):** media-player home screen — hero resume banner, clickable stat cards, and purpose-sized panels (large Continue Watching tiles with play overlay + progress, compact Up Next/Downloads rows, recent offline covers) on a 6-column grid with fixed slot heights.
+- **Library (rebuild Phase 3e):** one destination with internal tabs — local + account favourites, history with resume positions, reorderable watch queue, live downloads with pause/resume/cancel/retry, and the offline library (deletable, playable without network).
+- **Settings (rebuild Phase 3f):** full settings surface — appearance (colour scheme incl. system), playback (preferred quality, default speed/volume/loop, queue autoplay, FFmpeg transcoding), downloads (folder picker, concurrency), privacy (SFW blur, AdShield, boss key, launch PIN with change/remove, per-environment log levels), hard filtering (muted keywords, duration/rating bounds, blocked/required tag/category/model/uploader lists with site-filter sync), and account (sign-in, browser window, filter sync, sign-out). Passwords are never stored.
+- **Directory (rebuild Phase 3g):** browse the site's categories, tags, models, and playlists from one page — kind tabs, sorting, per-page name filter, and pagination — with each entry opening its catalog.
+- **Localisation infrastructure (rebuild Phase 3h):** every interface string now runs through a Fluent message catalogue (321 English messages, typed ids, plural handling) behind a persisted language setting. English is the only shipped locale — matching the site, which is English-only today — with the machinery ready for more locales if the site ever adds them.
+- **Browse filters bar (catalog):** an All filters toolbar on catalog pages — Tags, Categories, and Artists autocomplete multi-selects (live site suggestions), Type/source groups (Straight, Gay, Futa, Music, Iwara), Date added and Duration presets, and Quality/uploaders filters — with active-filter chips, one-click removal, and clear-all. Filter state rides the catalog route, so Back restores the exact filtered page.
 
 > History below is ported verbatim from the pre-rebuild changelog so the
 > project's release history (0.1.0–0.3.0) is preserved in this repository.
@@ -242,10 +176,4 @@ Ground-up rebuild of R34V Player on the HELIX Electron standard (Windows/macOS/L
 - **Privacy Suite:** One-click SFW thumbnail blur toggle, Global Boss Key (`Ctrl/Cmd+Shift+B`), and salted PBKDF2 Launch PIN lock.
 - **Windows Maintenance Installer & Multi-OS Packaging:** Custom NSIS Update, Repair / Reinstall, and Uninstall maintenance dialog (`build/installer/installer.nsh`) preserving user data alongside macOS DMG/ZIP, Linux AppImage/DEB, Android APK workflows, branding kit, and mdBook documentation.
 
-[Unreleased]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.4.0...HEAD
-[0.4.0]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.1.2...v0.2.0
-[0.1.2]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/HELIX-Origin-Dev/r34v-player/releases/tag/v0.1.0
+[Unreleased]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.4.0...HEAD [0.4.0]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.3.0...v0.4.0 [0.3.0]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.2.0...v0.3.0 [0.2.0]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.1.2...v0.2.0 [0.1.2]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.1.1...v0.1.2 [0.1.1]: https://github.com/HELIX-Origin-Dev/r34v-player/compare/v0.1.0...v0.1.1 [0.1.0]: https://github.com/HELIX-Origin-Dev/r34v-player/releases/tag/v0.1.0

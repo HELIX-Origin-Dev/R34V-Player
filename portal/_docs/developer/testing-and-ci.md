@@ -1,73 +1,36 @@
 ---
 title: "Testing & CI"
-description: "Dev loop, the native check lanes, CDP boot smoke, Linux VM verification, and how the lab CI gate fits together."
+description: "Local verification commands, Rust compiler checks, documentation formatting, and how the CI and release workflows fit together."
 slug: "developer/testing-and-ci"
 category: "Developer"
 weight: 4
 ---
 
-There is deliberately **no per-repo test suite** in this repo. Verification
-is the native lanes below plus the org test lab's global gate in CI;
-the lab is the only repo that may host a modular test suite.
+Verification combines fast native checks in this repository with the organization's shared CI matrix (`profile: tauri`) and cross-platform visual verification.
 
-## Dev loop
-
-```bash
-npm install
-npx install-electron        # Electron binary (postinstall may be script-blocked)
-npm run dev                 # Vite renderer + Electron together
-npm run build               # renderer + main/preload/shared, no packaging
-npm run package             # full pipeline incl. installer (Windows)
-npm run clean
-```
-
-## Check lanes
+## Local Verification Lanes
 
 | Lane | Command | What it proves |
 | --- | --- | --- |
-| Typecheck | `node scripts/check/typecheck.mjs` | renderer + Electron TS projects clean |
-| Lint | `node scripts/check/lint.mjs` | ESLint clean over `src`, `scripts` (`--max-warnings=0`) |
-| Build | `node scripts/build/all.mjs --no-package` | Vite + tsc bundles assemble |
-| CDP smoke | `npm run check:cdp` | built app boots isolated, dock/routes/settings/directory/filters render (local only — needs a display) |
-| Global suite | lab gate (CI) | org standards: root files, YAML validity, secret scan, stale-lane refs, `process.platform` discipline, webPreferences posture, `hub.json` validity, PowerShell checks |
+| TypeScript check | `npm run typecheck` | Renderer and shared domain TypeScript compile with zero errors |
+| Frontend build | `node scripts/build-frontend.mjs` | Vite production bundle builds cleanly and updates the content hash |
+| Rust check | `cd src-tauri && RUSTFLAGS="-D warnings" cargo check` | Rust backend, SQLite `CacheWorker`, and platform modules compile with zero warnings |
+| Markdown format | `npm run format:md` | All documentation prose is cleanly unwrapped without altering YAML front matter, tables, or code fences |
+| Portal build | `node portal/scripts/build-pages.mjs` | Documentation portal compiles cleanly with valid front matter and assets |
+| Native bundle | `node scripts/build-app.mjs` | Tauri v2 packages a working native binary/installer for the host OS |
 
-All lanes honour `--dry-run` where meaningful (plan only, zero mutation).
+Run only the checks whose inputs changed: markdown-only edits need `npm run format:md` and a portal check; frontend edits need `npm run typecheck` and `node scripts/build-frontend.mjs`; Rust edits need `cargo check` with `-D warnings`.
 
-## CDP smoke (`scripts/check/cdp-smoke.mjs`)
+## Headless Cross-Platform Verification
 
-Launches the built entry (or `--exe` a packaged build) with
-`--remote-debugging-port` and an isolated temp profile
-(`R34V_DATA_ROOT`), drives the renderer over CDP, asserts the
-dashboard/dock/library/settings/directory surfaces and the Browse
-filters popover, screenshots to `build/cdp-smoke.png`, kills the tree,
-and deletes the profile. Local-only by design (display + optional
-network); CI proves the same surfaces via build lanes instead.
+Before tagging a release, built bundles are booted in headless Linux environments (`Xvfb`) and cross-platform visual runners to verify real-window rendering (system dark/light theme compliance, signed-out blur lock, click-to-login redirect, and Settings layout) with zero host GUI popups.
 
-## Linux verification (VM)
+## CI & Release Workflows
 
-Every packaging-affecting change also runs on real Linux in a headless
-Linux VM: start → wait → run the lane → stop.
-The VM caught, among other things, the glibc/musl dependency-closure
-bug and exercises deb/AppImage/tarball production end-to-end. macOS
-cannot be virtualized locally (Apple licensing) — macOS remains a
-supported source-build target (`npm run package` on macOS).
-
-## CI (org test lab)
-
-`.github/workflows/ci.yml` is a thin caller into the org test lab's
-reusable `test-matrix.yml` with `profile: electron` (validation-only on
-Windows and Linux: install → global suite → typecheck → lint),
-path-scoped to `src/**`, `scripts/**`, and root config files —
-docs/portal-only pushes skip app CI entirely, and branch/PR CI never
-builds or packages.
-
-Release packaging runs in the publish-first combined
-`.github/workflows/release.yml` workflow: pushing a `v*` tag publishes
-the GitHub release immediately with changelog-rendered notes and preset
-platform slots, then parallel per-platform packaging jobs (Windows +
-Linux, x64 + arm64) build and attach version-free assets as each
-platform completes, backed by the schedule-only hourly
-`.github/workflows/release-scan.yml` to backfill any absent legs.
+- **Pull Request & Branch CI (`.github/workflows/ci.yml`):** Path-scoped caller into the shared `test-matrix.yml` workflow with `profile: tauri` (validation-only on Windows and Linux: install, org audit suite, TypeScript check, and frontend build). Docs-only pushes skip app CI, and superseded runs on the same ref cancel automatically.
+- **Documentation Portal (`.github/workflows/pages.yml`):** Builds and deploys `portal/` to `r34v-player.helix-origin.club` via GitHub Pages whenever docs or portal assets change.
+- **Release Packaging (`.github/workflows/release.yml` & `release-scan.yml`):** Tag pushes (`v*` for stable releases or `vX.Y.Z-rc.N` for GitHub pre-releases) verify TypeScript and build the frontend once, render release notes from `CHANGELOG.md`, publish the release with per-platform asset slots, and run native per-platform Tauri packaging jobs (Windows `x64`/`arm64`, Linux `x64`/`arm64`, macOS `x64`/`arm64`, Android, iOS) that attach canonical version-free assets as each leg completes. Manual `workflow_dispatch` supports platform-scoped updates (`platforms=windows|linux|macos`), and `release-scan.yml` backfills any missing platform legs on schedule.
+- **Repository Automation:** Includes `codeql.yml`, `format-fix.yml`, `labeler.yml`, `label-sync.yml`, `triage.yml`, `stale.yml`, `announce-to-hub.yml`, and Dependabot auto-merge/issue/release workflows.
 
 ## Related
 

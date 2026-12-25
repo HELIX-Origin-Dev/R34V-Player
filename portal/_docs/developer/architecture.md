@@ -1,6 +1,6 @@
 ---
 title: "Architecture"
-description: "How R34V Player is put together: Electron main services behind typed IPC contracts, a background parsing worker, shared domain logic, the React renderer, and per-OS platform adapters."
+description: "How R34V Player is architected: Tauri v2 Rust backend with a dedicated SQLite CacheWorker thread, per-OS platform modules, in-memory TTL API cache, shared domain logic, and the React 19 UI."
 slug: "developer/architecture"
 category: "Developer"
 weight: 1
@@ -8,107 +8,47 @@ weight: 1
 
 ## Overview
 
-R34V Player follows the standard HELIX desktop shape: an Electron
-**main process** owning all privileged work, a React **renderer**
-owning presentation, and **shared** pure domain logic both sides can
-exercise without Electron.
+R34V Player is a **Tauri v2 + React 19 + TypeScript** application backed by a thin **Rust** host (`src-tauri/`) and a pure framework-free **shared domain layer** (`src/shared/`).
 
 ```mermaid
 flowchart LR
-    UI["Renderer<br/>React + typed router"] -->|window.desktop IPC| IPC["Main: ipcHandlers"]
-    IPC --> Svc["Main services<br/>client · auth · proxy · downloads · AdShield · ffmpeg"]
-    Svc --> Worker["BG worker<br/>Cheerio parsing"]
-    Svc --> Shared["Shared domain<br/>filters · urls · format · contracts"]
-    Svc --> Proto["r34v-media:// protocols<br/>stream · local · poster"]
-    Plat["Platform adapters<br/>windows · macos · linux"] --> Svc
-    Plat --> UI
+    UI["React 19 UI<br/>5-page dock · dynamic grids · Fluent i18n"] --> Bridge["tauriBridge.ts<br/>in-memory TTL cache · kvsParser · sync"]
+    Bridge -->|Tauri invoke| Rust["Rust Backend (src-tauri/)<br/>HTTP · Downloads · Auth · System theme"]
+    Rust --> SQLite["CacheWorker Thread<br/>SQLite WAL persistence (store.rs)"]
+    Rust --> Plat["Platform Modules<br/>windows · macos · linux · mobile"]
+    Bridge --> Shared["Shared Domain (src/shared/)<br/>types · hardFilter · urlHelpers · format"]
 ```
 
-## Main process (`src/main/`)
+## Rust Host (`src-tauri/src/`)
 
-- **Catalog client** (`r34vClient.ts`) — feed/detail/taxonomy fetching
-  over a two-tier cache (memory + disk, per-resource TTLs, in-flight
-  dedupe, account-scoped keys, verification responses never cached),
-  taxonomy autocomplete (`*_json.php`), and session-authenticated
-  account actions. HTML parsing is delegated to the worker; the client
-  never parses on the main thread.
-- **Parser worker** (`workers/bgWorker.ts` + `workerClient.ts`) —
-  fresh Cheerio parse per call (catalog, detail, taxonomies, account
-  pages) over `worker_threads`, with the parser itself stateless.
-- **Stream proxy** (`streamProxy.ts`) — serves playback via
-  `r34v-media://stream/` (sequential buffer-to-disk, Range resume,
-  tailing reads, targeted far-range fetches, 403/410 token refresh via
-  the client), `r34v-media://local/` for the offline library, and
-  `r34v-media://poster/` for download posters. Buffer cache is bounded
-  (512 MB / 12 files, LRU at completion).
-- **Download manager** (`downloadManager.ts`) — persisted queue
-  (pause/resume/cancel/retry/remove/clear-finished), poster fetching,
-  guarded deletes (library folders only).
-- **AdShield** (`adblocker.ts`) — one unified session listener:
-  Ghostery engine (EasyList/EasyPrivacy) plus a curated hard-rules
-  floor, CDN referer synthesis, popup/navigation gates, RSS stats over IPC.
-- **Auth** (`authService.ts`) — username+password form login against a
-  persistent `persist:r34v` session partition (password never stored;
-  username hint only, in the async `safeStorage` vault), the embedded
-  SafeBrowser window for sign-in/challenges, account-filter sync, and
-  favourites/playlists/rate/subscribe/comment actions.
-- **FFmpeg** (`ffmpegService.ts`) — lazy `node-av` binding (full GPL
-  build, statically linked N-API prebuilds), probe with alias
-  normalization, per-decision playback routing (`decidePlayback`:
-  direct only for H.264+AAC/MP3), fragmented-MP4 transcode with
-  hardware-encoder preference and libx264 fallback, faststart remux
-  for downloads. Gated by the `ffmpegEnabled` setting (default off);
-  every failure path falls back to direct playback. No CLI binary, no
-  runtime downloads, no PATH dependence.
-- **LocalStore** (`store.ts`) — serialized atomic JSON persistence for
-  settings + library with per-field normalization (hand-edited files
-  degrade safely); PBKDF2-SHA256 (120k) PIN whose material never
-  reaches the renderer.
-- **IPC** (`ipcHandlers.ts`) — every channel in `src/shared/ipc.ts`
-  registered; custom errors don't survive serialization, so typed
-  codes (e.g. `VERIFICATION_REQUIRED`) cross the bridge instead.
-- **Platform adapters** (`platform/{windows,macos,linux}.ts`) — all
-  OS-specific behavior (data/log/cache dirs, window chrome, boss key)
-  behind `getPlatform()`. Nothing else branches on `process.platform`
-  (the lab global suite enforces this): the one deliberate exception
-  is *reporting* the raw platform string in app-info IPC.
+- **SQLite persistence worker (`store.rs`)** — owns a dedicated background `CacheWorker` thread backed by SQLite in WAL mode. All writes (settings, library, watch history, queue, downloads, and cached API entries) are serialized off the main/UI thread so disk I/O never stalls rendering or input.
+- **Cross-OS system theme & accent detection (`store.rs`)** — exposes `system_colors` and `system_accent` commands so the UI follows the user's real OS theme and accent color: WinRT `UISettings` on Windows, `AppleInterfaceStyle` / `AppleAccentColor` on macOS, and a full Linux detection chain covering `GTK_THEME`, XDG Desktop Portal (`org.freedesktop.appearance`), KDE `kdeglobals`, GNOME/Budgie `gsettings`, XFCE `xfconf-query`, Cinnamon/MATE `gsettings`, and GTK 3/4 `settings.ini`.
+- **Per-OS platform modules (`platform/{windows,macos,linux,mobile}.rs`)** — isolates native window chrome, app data paths, holiday icon variant selection (Halloween Oct 1–31, Christmas Dec 1–26, New Year Dec 27–Jan 7), and desktop/mobile integrations behind cfg-gated modules.
+- **Plugins & capabilities (`capabilities/`)** — least-privilege Tauri v2 permissions for `plugin-http`, `plugin-fs`, `plugin-dialog`, `plugin-opener`, `plugin-global-shortcut`, `plugin-notification`, and `plugin-updater`.
 
-## Shared domain (`src/shared/`)
+## Data Bridge & Background Caching (`src/renderer/bridge/`)
 
-Pure, Electron-free logic: domain contracts (`types.ts` — catalog,
-taxonomies, hard-filter settings, account, library, downloads), the
-**hard-filter engine** (`hardFilter.ts` — two-layer rules with
-first-match hide reasons and account merge), feed URL shaping
-(`urlHelpers.ts` — including the Browse-filter parameters and the
-mandatory `rd_flag1=1` companion), AdShield rules
-(`adblockRules.ts`), and formatting helpers (`format.ts`).
+- **`tauriBridge.ts`** — keeps authoritative app state in memory, hydrates from the Rust SQLite `CacheWorker`, and runs a two-tier API cache (`apiCacheMem` + SQLite `apiCacheIndex`) with per-resource TTLs (`5m` feeds, `15m` video details, `30m` taxonomies), in-flight request deduplication, stale-while-revalidate refresh, LRU eviction, and `yieldTurn()` event-loop yields.
+- **`kvsParser.ts`** — parses `rule34video.com` KVS HTML pages, taxonomy JSON endpoints (`*_json.php`), stream quality metadata, comments, playlists, and account pages into typed domain objects.
+- **Two-way account sync (`pendingFavouriteRemovals`)** — tracks local removals of synced favourites as tombstones, pushes pending removals to `rule34video.com` before pulling remote favourites, clears tombstones only upon confirmation, and skips tombstoned IDs during merges so removed items never reappear.
+
+## Shared Domain (`src/shared/`)
+
+Pure TypeScript modules usable without Tauri or DOM APIs: domain contracts (`types.ts`), the two-layer hard-filter engine (`hardFilter.ts`), feed/filter URL builders (`urlHelpers.ts`), and formatting helpers (`format.ts`).
 
 ## Renderer (`src/renderer/`)
 
-Hash-free typed routing (`app/route.ts`): a route carries everything
-its page needs to rebuild itself, so Back restores the exact page
-(feed, filters, sort, page, scroll via `scrollMemory`). Pages:
-Dashboard, Discover, Catalog (with the Browse filters bar), Video
-detail + player, Library (five tabs), Settings (fixed-frame panels),
-Taxonomies Directory. Styling is CSS custom-property tokens
-(`styles/_tokens.scss`) with persisted dark/light/system preference
-and fluid rem layout. Icons are Lucide; branding imagery comes from
-the branding kit.
+- **Typed history router (`app/route.ts`)** — routes encode the active page, feed, filters, sort order, and page number so the bottom-left `BackButton` restores the exact previous view and scroll offset.
+- **5-page shell (`App.tsx`)** — native desktop window frame, bottom bar with `BackButton` (left), 5-page dock (**Dashboard**, **Discover**, **Library**, **Downloads**, **Settings** — centered), and `#pagination-slot` (`PaginationPortal` — right).
+- **System-derived styling (`styles/_tokens.scss`, `styles/global.scss`)** — uses CSS `color-scheme`, system color keywords (`Canvas`, `CanvasText`, `AccentColor`) paired with `color-mix()` derivations, uniform button/spacing tokens, and `useGridColumns` dynamic grid sizing.
 
-## Security invariants
+## Security Invariants
 
-- Renderer: `contextIsolation`, `sandbox`, no `nodeIntegration`,
-  deny-all web permissions by default, navigation policy, strict CSP.
-  The preload bridge (`window.desktop`) is fully typed from
-  `shared/ipc.ts`.
-- Credentials via OS-native `safeStorage` (async APIs); PINs as salted
-  PBKDF2 hashes. Test credentials for CDP lanes live only in local env
-  files, never in hosted CI secrets (org GitHub secrets are for
-  signing/automation only).
-- The installer never touches user data on install/update/repair;
-  uninstall deletes data only on explicit confirmation.
+- Passwords are never stored or logged; only session cookies in private app storage and display usernames are persisted.
+- Launch PINs are stored as salted PBKDF2-SHA256 hashes.
+- Signed-out thumbnail blur is enforced non-toggleably via `data-signed-out` with click-capture redirection to Settings → Account.
 
 ## Related
 
-- [Build & Packaging](/developer/build-and-packaging/) — pipeline, packager, installer.
-- [Testing & CI](/developer/testing-and-ci/) — lanes and CI.
+- [Build & Packaging](/developer/build-and-packaging/) — Tauri v2 frontend build, bundle targets, and signing.
+- [Testing & CI](/developer/testing-and-ci/) — check lanes and CI workflows.

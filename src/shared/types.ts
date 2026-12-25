@@ -339,6 +339,8 @@ export interface LibraryState {
   history: WatchHistoryEntry[];
   queue: QueueItem[];
   localFavorites: LocalFavoriteItem[];
+  /** Video ids removed locally — pushed as removals before pulling on two-way sync so removals never resurrect. */
+  pendingFavouriteRemovals?: number[];
   offline: OfflineVideoItem[];
   downloadTasks: DownloadTask[];
 }

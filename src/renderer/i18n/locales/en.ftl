@@ -210,6 +210,7 @@ video-votes =
        *[other] {" "}({ $count } votes)
     }
 video-views = { $views } views
+video-addTo = Add to
 video-favourite = Favourite
 video-favouriteTitle = Local favourite
 video-siteFavourite = Site fav

@@ -1,0 +1,58 @@
+@use 'tokens' as t;
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: t.$space-2;
+  padding: 0.25rem 0;
+}
+
+.pageBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-1;
+  height: t.$btn-height;
+  padding: 0 t.$space-3;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-text;
+  font-size: t.$font-size-xs;
+  font-weight: t.$font-weight-medium;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: t.$gradient-btn-hover;
+    border-color: t.$color-accent;
+  }
+
+  &:active:not(:disabled) {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.pageIndicator {
+  color: t.$color-text-muted;
+  font-size: t.$font-size-xs;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .btnLabel {
+    display: none;
+  }
+
+  .pageBtn {
+    padding: 0 t.$space-2;
+  }
+}

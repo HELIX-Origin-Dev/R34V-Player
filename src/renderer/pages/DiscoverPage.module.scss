@@ -4,9 +4,6 @@
   display: flex;
   flex-direction: column;
   gap: t.$space-6;
-  padding: t.$space-6;
-  max-width: t.$content-max-width;
-  margin-inline: auto;
 }
 
 .title {
@@ -42,12 +39,11 @@
 .popularGrid,
 .latestGrid {
   display: grid;
-  /* Strict org standard on desktop: 8 columns (Popular 1×8, Latest 4×8 = 32). */
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: 0.65rem;
 
   @media (max-width: 640px) {
-    grid-template-columns: 1fr;
+    gap: t.$space-2;
   }
 }
 
@@ -69,25 +65,18 @@
   animation: spin 1s linear infinite;
 }
 
-@media (max-width: 640px) {
-  .page {
-    padding: t.$space-3;
-    gap: t.$space-4;
-  }
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-.retryButton,
-.pageButton {
+.retryButton {
   display: inline-flex;
   align-items: center;
   gap: t.$space-1;
-  padding: t.$space-2 t.$space-4;
+  height: t.$btn-height;
+  padding: 0 t.$btn-padding-x;
   border-radius: t.$radius-sm;
   border: 1px solid t.$color-bar-edge-dark;
   background: t.$gradient-btn;
@@ -109,18 +98,4 @@
   &:disabled {
     opacity: 0.45;
   }
-}
-
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: t.$space-3;
-  margin-top: t.$space-4;
-}
-
-.pageLabel {
-  color: t.$color-text-muted;
-  font-size: t.$font-size-sm;
-  font-variant-numeric: tabular-nums;
 }

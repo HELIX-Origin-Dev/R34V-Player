@@ -6,9 +6,10 @@ import {
   FolderDown,
   Globe,
   Heart,
-  ListPlus,
+  ListVideo,
   Loader2,
   MessageSquare,
+  Plus,
   Star,
   ThumbsDown,
   ThumbsUp,
@@ -100,8 +101,28 @@ export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: 
   const [accountFav, setAccountFav] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [vote, setVote] = useState<'like' | 'dislike' | null>(null);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement | null>(null);
   const reqIdRef = useRef(0);
   const desktop = window.desktop;
+
+  useEffect(() => {
+    if (!addMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (addMenuRef.current && !addMenuRef.current.contains(event.target as Node)) {
+        setAddMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAddMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [addMenuOpen]);
 
   const load = useCallback(
     async (opts: { forceOnline?: boolean } = {}) => {
@@ -266,23 +287,30 @@ export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: 
   }
 
   // ── actions ─────────────────────────────────────────────────────────────
-  async function toggleLocalFavorite(): Promise<void> {
-    if (!desktop || !detail) return;
-    const next = await desktop.library
-      .toggleLocalFavorite({
-        videoId: detail.id,
-        title: detail.title,
-        url: detail.url,
-        thumbUrl: detail.posterUrl,
-      })
-      .catch(() => null);
-    if (next) setLocalFav(next.localFavorites.some((f) => f.videoId === detail.id));
-  }
+  // Unified favourite state (NH Reader pattern — no local vs site split):
+  // toggling updates local favourites and syncs with the site account when signed in.
+  const isFavourite = localFav || accountFav;
 
-  async function toggleAccountFavorite(): Promise<void> {
+  async function toggleFavourite(): Promise<void> {
     if (!desktop || !detail) return;
-    const res = await desktop.auth.toggleFavorite(detail.id, !accountFav).catch(() => null);
-    if (res?.ok) setAccountFav(!accountFav);
+    const want = !isFavourite;
+    if (want !== localFav) {
+      const next = await desktop.library
+        .toggleLocalFavorite({
+          videoId: detail.id,
+          title: detail.title,
+          url: detail.url,
+          thumbUrl: detail.posterUrl,
+        })
+        .catch(() => null);
+      if (next) setLocalFav(next.localFavorites.some((f) => f.videoId === detail.id));
+    }
+    if (signedIn && want !== accountFav) {
+      const res = await desktop.auth.toggleFavorite(detail.id, want).catch(() => null);
+      if (res?.ok) setAccountFav(want);
+    } else if (!want && accountFav) {
+      setAccountFav(false);
+    }
   }
 
   async function toggleQueue(): Promise<void> {
@@ -438,35 +466,48 @@ export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: 
         </div>
 
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={`${styles.actionButton} ${localFav ? styles.actionActive : ''}`}
-            onClick={() => void toggleLocalFavorite()}
-            aria-pressed={localFav}
-            title={t('video-favouriteTitle')}
-          >
-            <Heart size={16} aria-hidden fill={localFav ? 'currentColor' : 'none'} /> {t('video-favourite')}
-          </button>
-          {signedIn && (
+          {/* Unified + Add to dropdown (NH Reader pattern): combines Favourites
+              (local + account unified) and Watch Queue into one clean menu. */}
+          <div className={styles.addMenu} ref={addMenuRef}>
             <button
               type="button"
-              className={`${styles.actionButton} ${accountFav ? styles.actionActive : ''}`}
-              onClick={() => void toggleAccountFavorite()}
-              aria-pressed={accountFav}
-              title={t('video-siteFavouriteTitle')}
+              className={`${styles.actionButton} ${isFavourite || inQueue ? styles.actionActive : ''}`}
+              data-testid="video-add"
+              aria-haspopup="menu"
+              aria-expanded={addMenuOpen}
+              onClick={() => setAddMenuOpen((open) => !open)}
             >
-              <Heart size={16} aria-hidden fill={accountFav ? 'currentColor' : 'none'} /> {t('video-siteFavourite')}
+              <Plus size={15} aria-hidden="true" /> {t('video-addTo')}
             </button>
-          )}
-          <button
-            type="button"
-            className={`${styles.actionButton} ${inQueue ? styles.actionActive : ''}`}
-            onClick={() => void toggleQueue()}
-            aria-pressed={inQueue}
-            title={t('video-queueTitle')}
-          >
-            {inQueue ? <Check size={16} aria-hidden /> : <ListPlus size={16} aria-hidden />} {t('video-queue')}
-          </button>
+            {addMenuOpen ? (
+              <div className={styles.addMenuPanel} role="menu" aria-label={t('video-addTo')}>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={isFavourite}
+                  className={styles.addMenuItem}
+                  data-testid="video-favourite"
+                  onClick={() => void toggleFavourite()}
+                >
+                  <Heart size={14} aria-hidden="true" fill={isFavourite ? 'currentColor' : 'none'} />
+                  {t('library-tabFavourites')}
+                  {isFavourite ? <Check size={14} aria-hidden="true" className={styles.addMenuCheck} /> : null}
+                </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={inQueue}
+                  className={styles.addMenuItem}
+                  data-testid="video-queue"
+                  onClick={() => void toggleQueue()}
+                >
+                  <ListVideo size={14} aria-hidden="true" />
+                  {t('library-watchQueue')}
+                  {inQueue ? <Check size={14} aria-hidden="true" className={styles.addMenuCheck} /> : null}
+                </button>
+              </div>
+            ) : null}
+          </div>
           {library?.offline.some((i) => i.videoId === detail.id) && (
             <button
               type="button"
@@ -628,7 +669,7 @@ export default function VideoPage({ videoId, url, onOpenVideo, onOpenCatalog }: 
       {library && library.queue.length > 0 && (
         <section className={styles.queuePanel} aria-label={t('video-watchQueueLabel')}>
           <h2>
-            <ListPlus size={16} aria-hidden /> {t('video-watchQueueHeading', { count: library.queue.length })}
+            <ListVideo size={16} aria-hidden /> {t('video-watchQueueHeading', { count: library.queue.length })}
           </h2>
           <ol className={styles.queueList}>
             {library.queue.map((item) => (

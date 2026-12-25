@@ -1,6 +1,6 @@
 ---
 title: "R34V Player Documentation"
-description: "User and developer documentation for R34V Player — desktop client with an enhanced video player, stream proxy, hard filtering, account sync, and offline MP4 library for rule34video.com."
+description: "User and developer documentation for R34V Player — native Tauri v2 client for rule34video.com with an enhanced video player, two-layer hard filtering, tombstone-safe account sync, and an offline MP4 library."
 permalink: /
 layout: docs
 book: docs
@@ -8,13 +8,13 @@ modal: false
 hero:
   eyebrow: HELIX Origin • Documentation
   title: "R34V Player"
-  lead: "R34V Player is a clean desktop client built by HELIX Origin for rule34video.com — enhanced video playback, two-layer hard filtering, account sync, and an offline MP4 library, on Windows, macOS, and Linux."
+  lead: "R34V Player is a native cross-platform client built by HELIX Origin for rule34video.com — enhanced video playback, system-derived device theming, two-layer hard filtering, tombstone-safe account sync, and an offline MP4 library."
   actions:
     - label: "Getting Started"
       url: /user/getting-started/
       style: primary
     - label: GitHub Repository
-      url: https://github.com/HELIX-Origin-Dev/r34v-player
+      url: https://github.com/HELIX-Origin-Dev/R34V-Player
 ---
 
 <p align="center">
@@ -25,34 +25,34 @@ hero:
   </picture>
 </p>
 
-**R34V Player** is a desktop client built by **HELIX Origin** for browsing rule34video.com with true hard filters, an enhanced player with a resilient stream proxy, account sync (favourites, playlists, subscriptions), and offline downloads you can play without a network.
+**R34V Player** is a native Tauri v2 client built by **HELIX Origin** for browsing `rule34video.com` with true hard filters, a purpose-built video dashboard, an enhanced HTML5 player, tombstone-safe account sync, and offline MP4 downloads you can play without a network.
 
 ```mermaid
 flowchart LR
     Browse["Discover · Catalog · Directory<br/>(feeds, tags, categories, models, playlists)"] --> Filters["Two-layer Hard Filters<br/>(server query + client filter)"]
-    Filters --> Video["Video Page<br/>enhanced player · stream proxy"]
-    Video --> Library["Library &amp; Offline MP4<br/>history · queue · downloads"]
-    Account["rule34video Account<br/>(SafeBrowser sign-in)"] <-->|union-merge &amp; sync| Library
+    Filters --> Video["Video Page<br/>enhanced player · + Add to menu"]
+    Video --> Library["In-Memory State + SQLite Worker<br/>history · queue · offline MP4"]
+    Account["rule34video.com Account<br/>(username &amp; password)"] <-->|tombstone two-way sync| Library
 ```
 
 > [!TIP]
-> Hard filtering runs twice: search/browse parameters are shaped server-side, and every returned video is checked client-side against your blocked tags, muted keywords, and account rules before appearing in any grid.
+> Hard filtering runs twice: search and browse parameters are shaped server-side, and every returned video is checked client-side against your blocked tags, muted keywords, and synced account rules before appearing in any grid.
 
 ## Core Capabilities
 
 | Feature | Description |
 | --- | --- |
-| **Browse & Directory** | Discover rails, paged Catalog grids with the Browse filters bar (tags, categories, artists, type, date, duration, quality), and full Taxonomy Directory views. |
-| **Enhanced Player & Stream Proxy** | Custom HTML5 player with keyboard shortcuts, resume-at-timestamp, Up Next queue, and a local stream proxy with mirror/range recovery. |
+| **System-Derived Device Theme** | Automatically follows your OS light/dark mode and accent color across Windows, macOS, Android, iOS, and Linux desktops (KDE, GNOME, XFCE, Cinnamon, MATE, and Wayland/X11 WMs). |
+| **Consolidated 5-Page Shell** | Dashboard, Discover (with Discover, Catalog, and Directory sub-tabs), Library, Downloads, and Settings in a centered bottom dock with Back left and dynamic Pagination right. |
+| **Enhanced Video Player** | Custom HTML5 player with quality switching, speed controls, frame stepping, A–B loop, resume-at-timestamp, Watch Queue autoplay, and a unified `+ Add to` menu. |
 | **Two-Layer Hard Filtering** | Server-shaped queries plus client-side enforcement across every grid, with click-to-cycle tag chips (`filter` → `block` → `off`). |
-| **Account Sync** | SafeBrowser sign-in with encrypted credential/session storage and sync for favourites, playlists, and subscriptions. |
-| **Offline Downloads & Library** | Managed MP4 download queue with concurrency/speed controls, playback history, Up Next queue, and full offline library playback. |
-| **Privacy** | AdShield request blocking, SFW hover-to-unblur thumbnails, boss key (`Ctrl/Cmd+Shift+B`), and optional launch PIN lock. |
-| **Cross-Platform** | Windows and Linux packaged builds plus macOS source builds from one codebase with per-OS platform adapters and dark/light/system themes. |
+| **Account & Tombstone Sync** | Direct username/password sign-in at the top of Settings with removal-tombstone two-way sync so deleted favourites never resurrect on resync. |
+| **In-Memory + SQLite Worker** | Authoritative in-memory state and TTL API cache persisted asynchronously by a dedicated Rust SQLite worker thread so disk I/O never stalls the UI. |
+| **Privacy & Offline Library** | Non-toggleable signed-out thumbnail blur with click-to-login redirect, launch PIN lock, boss key, and offline MP4 downloads playable without a network. |
 
 ## Status
 
-See the repository `CHANGELOG.md` for release history and `ROADMAP.md` for the plan and design record.
+See `CHANGELOG.md` for release history and `ROADMAP.md` for the current roadmap.
 
 ## Where to Start
 

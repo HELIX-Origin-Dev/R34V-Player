@@ -16,7 +16,9 @@ import { formatBytes, formatDuration } from '@shared/format';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/index';
 import type { LibraryTab } from '../app/route';
+import { useGridColumns } from '../app/useGridColumns';
 import MirrorImage from '../components/MirrorImage';
+import { PaginationPortal } from '../components/PaginationPortal';
 import VerificationPanel from '../components/VerificationPanel';
 import VideoCard from '../components/VideoCard';
 import styles from './LibraryPage.module.scss';
@@ -48,13 +50,19 @@ export default function LibraryPage({
 }: LibraryPageProps) {
   const playOffline = onPlayOffline ?? onOpenVideo;
   const { t } = useI18n();
+  const { pageSize } = useGridColumns();
   const activeTab: LibraryTab = tab ?? 'favourites';
+  const [page, setPage] = useState(1);
   const [library, setLibrary] = useState<LibraryState | null>(null);
   const [accountFavs, setAccountFavs] = useState<VideoSummary[]>([]);
   const [accountLoading, setAccountLoading] = useState(false);
   const [verification, setVerification] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const desktop = window.desktop;
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab]);
 
   const refreshLibrary = useCallback(async () => {
     if (!desktop) return;
@@ -105,6 +113,21 @@ export default function LibraryPage({
     await desktop.library.setQueue(next).catch(() => undefined);
   }
 
+  const tombstonedFavs = new Set(library?.pendingFavouriteRemovals ?? []);
+  const visibleAccountFavs = accountFavs.filter((v) => !tombstonedFavs.has(v.id));
+  const activeListCount =
+    activeTab === 'favourites'
+      ? Math.max(library?.localFavorites.length ?? 0, visibleAccountFavs.length)
+      : activeTab === 'history'
+        ? (library?.history.length ?? 0)
+        : activeTab === 'queue'
+          ? (library?.queue.length ?? 0)
+          : (library?.offline.length ?? 0);
+  const totalPages = Math.max(1, Math.ceil(activeListCount / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * pageSize;
+  const pageEnd = pageStart + pageSize;
+
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>{t('library-title')}</h1>
@@ -135,7 +158,7 @@ export default function LibraryPage({
             <p className={styles.empty}>{t('library-noLocalFavourites')}</p>
           ) : (
             <div className={styles.grid}>
-              {library!.localFavorites.map((fav) => (
+              {library!.localFavorites.slice(pageStart, pageEnd).map((fav) => (
                 <div key={fav.videoId} className={styles.miniCardWrap}>
                   <button
                     type="button"
@@ -177,11 +200,11 @@ export default function LibraryPage({
             <p className={styles.status} role="status">
               <Loader2 size={16} className={styles.spinner} aria-hidden /> {t('common-loading')}
             </p>
-          ) : accountFavs.length === 0 ? (
+          ) : visibleAccountFavs.length === 0 ? (
             <p className={styles.empty}>{t('library-noSiteFavourites')}</p>
           ) : (
             <div className={styles.grid}>
-              {accountFavs.map((video) => (
+              {visibleAccountFavs.slice(pageStart, pageEnd).map((video) => (
                 <VideoCard key={video.id} video={video} onOpen={(v) => onOpenVideo(v.id, v.url)} />
               ))}
             </div>
@@ -207,7 +230,7 @@ export default function LibraryPage({
             <p className={styles.empty}>{t('library-historyEmpty')}</p>
           ) : (
             <ul className={styles.rows}>
-              {library!.history.map((entry) => (
+              {library!.history.slice(pageStart, pageEnd).map((entry) => (
                 <li key={entry.videoId}>
                   <button
                     type="button"
@@ -243,7 +266,9 @@ export default function LibraryPage({
             <p className={styles.empty}>{t('library-queueEmpty')}</p>
           ) : (
             <ol className={styles.rows}>
-              {library!.queue.map((item, idx) => (
+              {library!.queue.slice(pageStart, pageEnd).map((item, relIdx) => {
+                const idx = pageStart + relIdx;
+                return (
                 <li key={item.videoId} className={styles.queueLi}>
                   <span className={styles.queueIndex}>{idx + 1}</span>
                   <button
@@ -286,7 +311,7 @@ export default function LibraryPage({
                     <X size={15} aria-hidden />
                   </button>
                 </li>
-              ))}
+              );})}
             </ol>
           )}
         </div>
@@ -300,7 +325,7 @@ export default function LibraryPage({
             <p className={styles.empty}>{t('library-offlineEmpty')}</p>
           ) : (
             <div className={styles.grid}>
-              {library!.offline.map((item) => (
+              {library!.offline.slice(pageStart, pageEnd).map((item) => (
                 <OfflineCard
                   key={item.videoId}
                   item={item}
@@ -310,6 +335,16 @@ export default function LibraryPage({
             </div>
           )}
         </div>
+      )}
+
+      {totalPages > 1 && (
+        <PaginationPortal
+          page={safePage}
+          totalPages={totalPages}
+          hasPrev={safePage > 1}
+          hasNext={safePage < totalPages}
+          onChange={setPage}
+        />
       )}
     </section>
   );

@@ -3,9 +3,9 @@
   "private": true,
   "version": "0.8.0",
   "type": "module",
-  "productName": "NH Reader",
+  "productName": "R34V Player",
   "description": "R34V Player — rule34video desktop & mobile player (Tauri v2 + React)",
-  "homepage": "https://nh-reader.helix-origin.club/",
+  "homepage": "https://r34v-player.helix-origin.club/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

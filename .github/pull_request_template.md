@@ -15,7 +15,7 @@
 
 - [ ] Relevant checks/tests pass (describe what you ran)
 - [ ] No secrets, credentials, or machine-local paths included
-- [ ] No local-only artifacts included (`HANDOFF.md`, research logs, build outputs)
+- [ ] No local-only scratch files or build outputs included
 - [ ] `CHANGELOG.md` updated under `[Unreleased]` if user-facing
 
 ## Linked Issues

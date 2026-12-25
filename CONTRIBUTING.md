@@ -4,21 +4,20 @@ Thank you for contributing to **R34V Player** by **HELIX Origin**.
 
 ## Architecture Guidelines
 
-- Keep business logic modular and shared between Electron Main and Renderer inside `src/shared/`.
-- Use **Modular SCSS** (`*.module.scss`) with shared design tokens in `src/renderer/styles/_tokens.scss`.
-- OS-specific behavior lives in the per-OS adapters under `src/main/platform/` (`windows.ts`, `macos.ts`, `linux.ts`) — nothing else branches on `process.platform`; it calls `getPlatform()`. Names that travel between machines use `portableFileName`; local artifacts use the per-OS rule.
-- Keep all UI strings localized through the Fluent catalogues in `src/renderer/i18n/locales/` (`en.ftl` is canonical; `en.ts` is the typed key set). English is the only shipped locale — matching the site — but the machinery must stay locale-ready (plurals via `Intl.PluralRules` forms, never English-shaped strings copied around).
-- Maintain Electron security defaults (`contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, strict CSP, `setWindowOpenHandler -> deny`).
-- Parsing runs in the background worker (`src/main/workers/bgWorker.ts`) — never on the main thread. Downloads and streaming go through the `r34v-media://` protocols, never direct renderer fetches.
-- Secrets never go in plaintext files: use Electron `safeStorage` (OS-backed) or encrypted storage. A credential in a plain config is a bug, not a shortcut.
+- Keep shared domain contracts, hard-filter rules, URL builders, and formatting helpers pure and framework-free inside `src/shared/`.
+- Use **Modular SCSS** (`*.module.scss`) backed by the system-derived device design tokens in `src/renderer/styles/_tokens.scss` and global spacing utilities in `src/renderer/styles/global.scss`. Never hardcode platform color palettes or fixed card column counts; derive colors from OS/system keywords and size grids dynamically with `useGridColumns`.
+- Keep all OS-specific Rust behavior isolated in cfg-gated per-OS modules under `src-tauri/src/platform/` (`windows.rs`, `macos.rs`, `linux.rs`, `mobile.rs`) rather than scattering `#[cfg(...)]` branches through shared Rust files.
+- Keep all UI strings localized through the Project Fluent catalogues in `src/renderer/i18n/locales/` (`en.ftl` is canonical; `en.ts` is the typed `MessageKey` union). English is the only shipped locale — matching the site — while preserving full locale-ready formatting.
+- Never block the UI thread: authoritative state stays in memory and persists asynchronously through the dedicated Rust SQLite `CacheWorker` thread (`src-tauri/src/store.rs`), and bulk work yields back to the event loop.
+- Maintain Tauri v2 least-privilege capabilities (`src-tauri/capabilities/`). Never store account passwords or plaintext PINs on disk: passwords are submitted only during sign-in and discarded, and launch PINs are stored as salted PBKDF2-SHA256 hashes.
 
 ## Local Checks
 
 ```bash
-node scripts/check/typecheck.mjs
-node scripts/check/lint.mjs
-npm run build
-npm run check:cdp   # boot smoke over CDP (needs a display)
+npm run typecheck
+node scripts/build-frontend.mjs
+npm run format:md
+cd src-tauri && RUSTFLAGS="-D warnings" cargo check
 ```
 
-Every verification run includes the Linux run (test VM) — a green Windows result alone is half the gate. See the org standards for the full verification rules.
+Keep markdown prose unwrapped (single-line paragraphs and list items) by running `npm run format:md` before opening a pull request. Verify runtime changes against a built binary on your target platform as well as Linux.

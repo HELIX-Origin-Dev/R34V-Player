@@ -13,8 +13,10 @@ import {
 } from 'lucide-react';
 import type { DownloadTask, LibraryState } from '@shared/types';
 import { formatBytes, formatDuration } from '@shared/format';
+import { useGridColumns } from '../app/useGridColumns';
 import { useI18n } from '../i18n/I18nProvider';
 import MirrorImage from '../components/MirrorImage';
+import { PaginationPortal } from '../components/PaginationPortal';
 import styles from './LibraryPage.module.scss';
 
 type DownloadFilter = 'all' | 'active' | 'completed' | 'failed';
@@ -38,10 +40,16 @@ interface DownloadsPageProps {
 export default function DownloadsPage({ onOpenVideo, onPlayOffline }: DownloadsPageProps) {
   const playOffline = onPlayOffline ?? onOpenVideo;
   const { t } = useI18n();
+  const { pageSize } = useGridColumns();
   const [tasks, setTasks] = useState<DownloadTask[]>([]);
   const [library, setLibrary] = useState<LibraryState | null>(null);
   const [filter, setFilter] = useState<DownloadFilter>('all');
+  const [page, setPage] = useState(1);
   const desktop = window.desktop;
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter]);
 
   useEffect(() => {
     if (!desktop) return;
@@ -239,16 +247,29 @@ export default function DownloadsPage({ onOpenVideo, onPlayOffline }: DownloadsP
         ) : visibleTasks.length === 0 ? (
           <p className={styles.empty}>{t('downloads-filterEmpty')}</p>
         ) : (
-          <div className={styles.grid}>
-            {visibleTasks.map((task) => (
-              <DownloadCard
-                key={task.id}
-                task={task}
-                onOpenVideo={onOpenVideo}
-                onPlayOffline={playOffline}
+          <>
+            <div className={styles.grid}>
+              {visibleTasks
+                .slice((Math.min(page, Math.max(1, Math.ceil(visibleTasks.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(visibleTasks.length / pageSize))) * pageSize)
+                .map((task) => (
+                  <DownloadCard
+                    key={task.id}
+                    task={task}
+                    onOpenVideo={onOpenVideo}
+                    onPlayOffline={playOffline}
+                  />
+                ))}
+            </div>
+            {visibleTasks.length > pageSize && (
+              <PaginationPortal
+                page={Math.min(page, Math.ceil(visibleTasks.length / pageSize))}
+                totalPages={Math.ceil(visibleTasks.length / pageSize)}
+                hasPrev={page > 1}
+                hasNext={page < Math.ceil(visibleTasks.length / pageSize)}
+                onChange={setPage}
               />
-            ))}
-          </div>
+            )}
+          </>
         )}
       </div>
     </section>

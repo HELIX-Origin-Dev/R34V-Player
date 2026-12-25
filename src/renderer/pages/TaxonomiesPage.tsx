@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ListVideo, Loader2, Search } from 'lucide-react';
+import { ChevronDown, ListVideo, Loader2, Search } from 'lucide-react';
 import type { TaxonomyItem, TaxonomyKind } from '@shared/types';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/index';
 import type { Route } from '../app/route';
 import MirrorImage from '../components/MirrorImage';
+import { PaginationPortal } from '../components/PaginationPortal';
 import VerificationPanel from '../components/VerificationPanel';
 import styles from './TaxonomiesPage.module.scss';
 
@@ -285,29 +286,16 @@ export default function TaxonomiesPage({ route, onSelect, onOpenCatalog }: Taxon
         </>
       )}
 
-      <nav className={styles.pager} aria-label={t('directory-pagerLabel')}>
-        <button
-          type="button"
-          className={styles.pageButton}
-          disabled={!hasPrev || loading}
-          onClick={() =>
-            onSelect({ kind: 'taxonomies', taxonomyKind: kind, page: page - 1, sortBy: sortBy || undefined })
-          }
-        >
-          <ChevronLeft size={16} aria-hidden /> {t('common-previous')}
-        </button>
-        <span className={styles.pageLabel}>{t('directory-pageLabel', { page })}</span>
-        <button
-          type="button"
-          className={styles.pageButton}
-          disabled={loading || (items.length === 0 && !verification)}
-          onClick={() =>
-            onSelect({ kind: 'taxonomies', taxonomyKind: kind, page: page + 1, sortBy: sortBy || undefined })
-          }
-        >
-          {t('common-next')} <ChevronRight size={16} aria-hidden />
-        </button>
-      </nav>
+      <PaginationPortal
+        page={page}
+        hasPrev={hasPrev}
+        hasNext={items.length > 0 && !verification}
+        disabled={loading}
+        ariaLabel={t('directory-pagerLabel')}
+        onChange={(nextPage) =>
+          onSelect({ kind: 'taxonomies', taxonomyKind: kind, page: nextPage, sortBy: sortBy || undefined })
+        }
+      />
     </section>
   );
 }

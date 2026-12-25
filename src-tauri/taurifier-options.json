@@ -32,7 +32,7 @@
   "ignoreCertificate": false,
   "ignoreGpuBlacklist": false,
   "insecure": false,
-  "internalUrls": ".*?(nhentai\\.net|google\\.com|cloudflare\\.com).*?",
+  "internalUrls": ".*?(rule34video\\.com|boomio-cdn\\.com|google\\.com|cloudflare\\.com).*?",
   "maximize": false,
   "name": "R34V Player",
   "portable": false,

@@ -1,6 +1,6 @@
 ---
 title: "Player Guide"
-description: "How playback works in R34V Player: the stream proxy, quality and speed controls, queue autoplay, and what happens behind the scenes when a format needs transcoding."
+description: "How playback works in R34V Player: native WebView HTML5 playback, quality and speed controls, the unified + Add to menu, watch queue autoplay, and offline MP4 playback."
 slug: "user/player-guide"
 category: "User"
 weight: 3
@@ -14,62 +14,33 @@ weight: 3
   </picture>
 </p>
 
-## Playback flow
+## Playback Flow
 
 ```mermaid
 flowchart LR
-    Page["Video page"] --> Proxy["Local stream proxy<br/>r34v-media://stream/"]
-    Proxy -->|H.264 + AAC/MP3| Direct["Direct playback<br/>Chromium native"]
-    Proxy -->|other codecs, if enabled| FF["FFmpeg transcode<br/>fragmented MP4"]
-    FF --> Direct
-    Proxy -->|download| Disk["Downloads<br/>offline library"]
+    Page["Video page"] --> Src{"Offline copy<br/>available?"}
+    Src -->|Yes| Asset["Local MP4 via Tauri asset protocol"]
+    Src -->|No| Stream["Direct HTTPS MP4 stream<br/>resolved from video metadata"]
+    Asset --> Player["Native WebView HTML5 player"]
+    Stream --> Player
 ```
 
-All playback goes through a local stream proxy: the app fetches the
-video file sequentially to a bounded on-disk buffer (512 MB / 12 files,
-LRU-evicted) and serves it to the player over a `Range`-capable local
-protocol. That gives reliable seeking, resume, and recovery when the
-CDN hiccups — including automatic token refresh if the upstream URL
-expires mid-stream (HTTP 403/410).
+R34V Player resolves direct MP4 stream variants from the video page and plays them through the platform's native HTML5 video engine (WebView2, WKWebView, WebKitGTK, or Android WebView). If you have already downloaded the video to your offline library, playback automatically switches to the local MP4 file via Tauri's asset protocol with zero network traffic.
 
-## Formats and transcoding
+## Controls & Actions
 
-Chromium plays H.264 + AAC/MP3 directly — the common case, zero
-overhead. For anything else (HEVC, VP9/AV1, unusual audio), enable
-**FFmpeg transcoding** in Settings → Playback: the app then transcodes
-on the fly to fragmented MP4 using its built-in FFmpeg libraries
-(statically linked via node-av — there is no external binary to
-install and nothing is downloaded at runtime). H.264 encoding prefers
-hardware (NVENC/QSV/AMF when present) and falls back to software
-libx264, then libx265. Transcoding is **off by default**; when it is
-off or unavailable, unsupported formats fall back to direct playback
-attempts rather than failing hard. Completed downloads are also
-faststart-remuxed when transcoding is enabled, for better seeking.
+- **Quality selector** — switch between available stream resolutions (e.g. `1080p`, `720p`, `480p`) directly from the player toolbar; your preferred quality in **Settings → Playback** is chosen automatically when available.
+- **Speed, volume, loop & fullscreen** — fine playback speed steps (`0.25x`–`2x`), volume/mute persistence, single-video loop toggle, picture-in-picture, theatre mode, and fullscreen.
+- **Resume tracking** — playback progress is saved to your local SQLite-backed history as you watch, powering the Dashboard's **Continue Watching** carousel and automatic resume when reopening a video.
+- **Unified `+ Add to` menu** — click **`+ Add to`** on the video action bar to toggle **Favourites** or **Watch Queue** from one clean popover menu. When signed in, toggling Favourites also syncs with your `rule34video.com` account.
+- **Watch Queue autoplay** — queue videos from the **`+ Add to`** menu or video cards; with queue autoplay enabled in Settings, playback advances seamlessly to the next queued video. Reorder or clear queued items in **Library → Watch Queue**.
+- **Interactive tag chips** — click any tag chip below the player to cycle it through **required → blocked → off**, updating your hard-filter rules immediately.
 
-## Controls
+## Downloads & Offline Playback
 
-- **Quality** — pick a stream variant when the page offers several;
-  your preferred quality in Settings is the default.
-- **Speed** — 0.25x–2x in fine steps; the default speed is a Settings
-  preference and per-session changes don't overwrite it silently.
-- **Loop, PiP, theatre, fullscreen** — standard player affordances;
-  loop repeats the current video (or A–B segment where supported).
-- **Resume** — positions are recorded to history as you watch;
-  Dashboard's Continue Watching and the video page resume where you left.
-- **Watch Queue** — add videos to the queue from any card or the video
-  page; autoplay advances through it. Queue order is yours to rearrange
-  in Library → Queue.
-
-## Downloads
-
-The download button on a video page queues the best available file
-(poster included). Downloads run in the background with pause, resume,
-cancel, and retry from Library → Downloads; they persist across
-restarts. Finished downloads play from the Offline tab via the local
-media protocol — no network needed. Deleting an offline video asks for
-confirmation and only ever removes files inside your library folders.
+Click **Download** on any video page to queue the best available MP4 stream (with poster artwork) in the background download manager. Track progress, pause/resume, cancel, or retry jobs on the **Downloads** page. Completed files appear in **Library → Offline** and play directly from disk without a network connection. Deleting an offline file always prompts for confirmation and only removes files inside your configured download directory.
 
 ## Related
 
 - [Downloads, Offline Library & Privacy](/user/downloads-and-privacy/)
-- [Developer: Architecture](/developer/architecture/) — proxy and transcoding internals.
+- [Developer: Architecture](/developer/architecture/) — Tauri v2 bridge, SQLite cache worker, and parser internals.

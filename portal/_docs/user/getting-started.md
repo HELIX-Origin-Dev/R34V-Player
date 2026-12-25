@@ -1,6 +1,6 @@
 ---
 title: "Getting Started"
-description: "Install R34V Player on Windows, update or repair an existing installation, and uninstall cleanly — your settings and library are preserved unless you choose otherwise."
+description: "Install R34V Player on Windows, macOS, Linux, Android, or iOS, sign in with your account, and get started with browsing, hard filtering, and offline downloads."
 slug: "user/getting-started"
 category: "User"
 weight: 1
@@ -14,43 +14,34 @@ weight: 1
   </picture>
 </p>
 
-## Requirements
+## Requirements & Downloads
 
-- Windows 10 or later (64-bit)
-- macOS and Linux builds are produced by the same pipeline (DMG / `.deb` + tarball) — see the repository releases for your platform
-- **Android 8.0+ (API 26+):** standalone Capacitor APK (`r34v-player-android.apk`) with offline Range-streaming video playback and touch player controls
+R34V Player is a native **Tauri v2** application published for desktop and mobile from [GitHub Releases](https://github.com/HELIX-Origin-Dev/r34v-player/releases):
 
-## Install (Windows)
+| Platform | Package | Notes |
+| --- | --- | --- |
+| Windows 10/11 (`x64` / `arm64`) | `r34v-player-windows-<arch>-setup.exe` / `.msi` | Signed NSIS setup and MSI installers; uses built-in WebView2 |
+| macOS (`x64` / `arm64`) | `r34v-player-macos-<arch>.dmg` | Drag to Applications; ad-hoc signed (right-click → Open on first launch) |
+| Linux (`x64` / `arm64`) | `.deb` / `.rpm` / `.AppImage` | Native WebKitGTK; respects XDG Portal, KDE, GNOME, XFCE, Cinnamon, MATE, and GTK themes |
+| Android 8.0+ | `r34v-player-android.apk` / `.aab` | Standalone signed APK/AAB |
+| iOS | `r34v-player-ios.ipa` | Unsigned IPA for sideloading via AltStore / SideStore |
 
-Download `R34V-Player-setup.exe` and run it. The setup wizard walks you through:
+## Installing
 
-1. **Welcome** — what will be installed, and where.
-2. **License** — read and accept the GPL-3.0-or-later license to continue.
-3. **Destination** — choose the install folder (per-user default under `%LOCALAPPDATA%\Programs\R34V Player`), or click **Browse…**.
-4. **Additional tasks** — optionally create a desktop shortcut.
-5. **Ready → Install** — progress is shown while files are installed, then **Finish** (optionally launching R34V Player).
+- **Windows:** Download `r34v-player-windows-<arch>-setup.exe` (or `.msi`) and run the installer. Updating in place preserves your settings, SQLite cache, library, and downloaded videos.
+- **macOS:** Open the `.dmg`, drag **R34V Player** into `Applications`, and on first launch right-click → **Open** to approve the ad-hoc signed bundle.
+- **Linux:** Install the `.deb` (`sudo apt install ./r34v-player-linux-x64.deb`), `.rpm` (`sudo dnf install ./r34v-player-linux-x64.rpm`), or mark the `.AppImage` executable and run it directly.
+- **Android / iOS:** Sideload the `.apk` on Android 8.0+ or install the `.ipa` with AltStore / SideStore on iOS.
 
-## Update, repair, or uninstall
+## First Steps
 
-If R34V Player is already installed, Setup detects the existing version and shows a **Maintenance** page instead of the license screen, with three choices:
+- **Sign in at the top of Settings:** Open **Settings** (or click any blurred card while signed out to jump straight to the **Account** card at the top of Settings) and enter your `rule34video.com` username and password. Signing in unlocks thumbnails and enables two-way favourites sync, site ratings, playlists, subscriptions, and comments.
+- **Explore the 5-page dock:** Switch between **Dashboard**, **Discover** (with Discover, Catalog, and Directory sub-tabs), **Library**, **Downloads**, and **Settings** from the centered bottom dock. The **Back** button sits on the left and page controls appear on the right whenever a grid spans multiple pages.
+- **Configure hard filtering:** Open **Settings → Hard filtering** or click tag chips on any video page (`required → blocked → off`) to exclude unwanted content before it reaches the grid.
+- **Save videos offline:** Queue MP4 downloads from any video page and play them anytime from **Library → Offline** without network access.
 
-- **Update existing installation** — installs the new version in place over the old one, keeping the same folder and uninstall entry.
-- **Repair existing installation** — reinstalls the same version in place (useful if an install was interrupted).
-- **Uninstall existing installation** — removes the app. Tick **“Also remove all R34V Player files and data”** only if you also want your settings, library, and downloads deleted; otherwise they are kept.
+## Related
 
-> [!NOTE]
-> Silent installs are supported too (`setup.exe /S`, with `/DIR=` and `/LOG=` options for automated deployments).
-
-## First steps
-
-- **Sign in (optional)** — Settings → Account opens the embedded SafeBrowser window; your password is never stored, only the session cookie kept by the app.
-- **Browse** — Dashboard for resume/queue/downloads at a glance, Catalog with the filters bar (tags, categories, artists, type, date, duration, quality), and the Directory for the full tag/category/model listings.
-- **Hard filtering** — Settings → Hard filtering mutes unwanted content client-side before it reaches the grid, and can sync with your account filters on the site.
-- **Downloads** — queue videos from the player page; downloads land in the folder chosen in Settings and play from the offline library without a network.
-- **Transcoding (optional)** — FFmpeg is built into the app; enabling it in Settings → Playback lets the player handle formats Chromium cannot play natively.
-
-## Install (Android)
-
-Download `r34v-player-android.apk` from GitHub Releases and sideload it on Android 8.0+. The standalone mobile app includes a 5-tab mobile bottom dock with top Catalog/Directory switching, bottom-sheet Catalog filters, hardware-backed AndroidKeyStore privacy PIN storage, resumable offline MP4 downloads with local HTTP `Range` (`206`) playback, and an isolated in-app browser session when interactive site login is needed.
-
-More documentation pages are being rebuilt alongside the app — see the repository README for the current feature reference.
+- [User Guide](/user/guide/) — tour of the 5-page workspace and dashboard widgets.
+- [Account & Sign-in](/user/account/) — username/password sign-in and two-way sync.
+- [Downloads, Offline Library & Privacy](/user/downloads-and-privacy/) — offline MP4 downloads, signed-out blur lock, launch PIN, and boss key.

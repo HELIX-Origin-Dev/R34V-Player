@@ -33,4 +33,4 @@ tests:
       - any-glob-to-any-file: ['tests/**', 'test/**', '**/*.test.*', '**/*.spec.*']
 source:
   - changed-files:
-      - any-glob-to-any-file: ['src/**', 'electron/**', 'shared/**', 'scripts/**']
+      - any-glob-to-any-file: ['src/**', 'src-tauri/**', 'scripts/**']

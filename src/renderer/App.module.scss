@@ -1,6 +1,9 @@
+// Application shell layout — mobile app bar, subnav, content region, bottom bar.
 @use 'tokens' as t;
 
+// ── Frame ──────────────────────────────────────────────────────────────────
 .shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -8,145 +11,195 @@
   color: t.$color-text;
 }
 
-// ── Top bar ────────────────────────────────────────────────────────────────
+// ── Mobile-only top app bar ────────────────────────────────────────────────
 .topbar {
   display: flex;
   align-items: center;
-  gap: t.$space-2;
-  min-height: calc(#{t.$titlebar-height} + var(--safe-top));
-  padding-top: var(--safe-top);
-  padding-inline: t.$space-2;
+  gap: t.$space-3;
+  height: calc(t.$titlebar-height + var(--safe-top, 0px));
+  padding: var(--safe-top, 0px) t.$space-3 0 t.$space-3;
   background: t.$gradient-bar-top;
   box-shadow: inset 0 1px 0 t.$color-bar-edge-light, inset 0 -2px 0 t.$color-bar-edge-dark;
   border-bottom: 1px solid t.$color-border-strong;
-  -webkit-app-region: drag;
-
-  button,
-  input {
-    -webkit-app-region: no-drag;
-  }
+  flex-shrink: 0;
+  user-select: none;
 }
 
-.iconButton {
+.topLeft {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: t.$radius-sm;
-  color: t.$color-text-muted;
-
-  &:hover:not(:disabled) {
-    background-color: t.$color-surface-hover;
-    color: t.$color-text;
-  }
-
-  &:disabled {
-    opacity: 0.35;
-  }
+  gap: t.$space-2;
+  flex-shrink: 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: t.$space-2;
-  font-family: t.$font-display;
-  font-weight: t.$font-weight-semibold;
-  white-space: nowrap;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .brandMark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 22px;
+  height: 22px;
   border-radius: t.$radius-sm;
-  overflow: hidden;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
-.brandIcon {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-
-
-// ── Mobile Browse Segmented Switcher ───────────────────────────────────────
-.mobileSegmentBar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: t.$space-1;
-  padding: t.$space-1 t.$space-2;
-  background: t.$color-bg-raised;
-  border-bottom: 1px solid t.$color-border;
-}
-
-.mobileSegment,
-.mobileSegmentActive {
-  min-height: 2.375rem;
-  border-radius: t.$radius-sm;
-  font-size: t.$font-size-xs;
+.brandName {
+  font-family: t.$font-display;
+  font-size: t.$font-size-sm;
   font-weight: t.$font-weight-semibold;
   color: t.$color-text-muted;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.chromeButton {
+  display: grid;
+  place-items: center;
+  width: t.$btn-height;
+  height: t.$btn-height;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-text-subtle;
+
+  &:hover:not(:disabled) {
+    background: t.$gradient-btn-hover;
+    color: t.$color-text;
+  }
+
+  &:active:not(:disabled) {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+    box-shadow: none;
+  }
+}
+
+// ── Discover sub-navigation (Discover · Catalog · Directory) ───────────────
+.discoverSubnav {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding-inline: t.$space-2;
+  gap: t.$space-2;
+  padding: t.$space-2 t.$space-3;
+  background: t.$color-surface;
+  border-bottom: 1px solid t.$color-border-strong;
+  flex-shrink: 0;
 }
 
-.mobileSegmentActive {
-  background: t.$gradient-btn-pressed;
-  box-shadow: t.$shadow-inset-pressed;
-  color: t.$color-accent-text;
-}
-
-// ── Main ───────────────────────────────────────────────────────────────────
-.main {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-// ── Dock ───────────────────────────────────────────────────────────────────
-.dock {
-  display: flex;
+.subnavBtn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: t.$space-2;
-  padding: t.$space-2;
-  padding-bottom: calc(#{t.$space-2} + var(--safe-bottom));
+  flex: 1 1 0;
+  min-width: 0;
+  height: t.$btn-height;
+  padding: 0 t.$space-2;
+  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-bar-edge-dark;
+  background: t.$gradient-btn;
+  box-shadow: t.$shadow-inset-bevel;
+  color: t.$color-text-muted;
+  font-size: t.$font-size-xs;
+  font-weight: t.$font-weight-semibold;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &:hover {
+    background: t.$gradient-btn-hover;
+    color: t.$color-text;
+  }
+}
+
+.subnavBtnActive {
+  background: t.$gradient-btn-pressed;
+  box-shadow: t.$shadow-inset-pressed;
+  border-color: t.$color-accent;
+  color: t.$color-accent-text;
+}
+
+// ── Content ────────────────────────────────────────────────────────────────
+.content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: t.$space-8;
+  overflow-y: auto;
+
+  @media (max-width: 640px) {
+    padding: t.$space-4;
+  }
+}
+
+// ── Single-row bottom bar (back left · 5-pane dock centered · pagination right)
+.footerBar {
+  display: flex;
+  align-items: stretch;
+  flex: none;
   background: t.$gradient-bar-bottom;
   box-shadow: inset 0 2px 0 t.$color-bar-edge-dark, inset 0 1px 0 t.$color-bar-edge-light;
   border-top: 1px solid t.$color-border-strong;
 }
 
-.dockMobile {
-  justify-content: space-around;
-  gap: t.$space-1;
-  padding: t.$space-1 t.$space-1 calc(#{t.$space-1} + var(--safe-bottom));
+.dockBack {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding-left: t.$space-3;
+  min-width: 0;
 }
 
-.dockButton,
-.dockActive {
+.paginationSlot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: t.$space-3;
+  min-width: 0;
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-2;
+  padding: t.$space-2 t.$space-2 calc(t.$space-2 + var(--safe-bottom, 0px));
+  flex: none;
+}
+
+.dockItem {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 2.75rem;
   height: 2.25rem;
+  padding: 0;
+  background: none;
+  border: none;
   border-radius: t.$radius-md;
   color: t.$color-text-muted;
-
-  .dockMobile & {
-    flex: 1 1 0;
-    width: auto;
-    height: auto;
-    min-height: 3rem;
-    flex-direction: column;
-    gap: 0.1875rem;
-    padding: 0.25rem 0.125rem;
-  }
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color t.$duration-fast t.$ease-standard,
+    color t.$duration-fast t.$ease-standard;
 
   &:hover {
     background: t.$gradient-btn-hover;
@@ -154,24 +207,13 @@
     color: t.$color-text;
   }
 
-  // Dock glyphs: soft-filled Lucide (XP taskbar glyphs were chunky
-  // filled shapes, not thin strokes).
   svg {
     fill: currentColor;
     fill-opacity: 0.18;
   }
 }
 
-.dockLabel {
-  font-size: 0.6875rem;
-  line-height: 1.1;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dockActive {
+.dockItemActive {
   background: t.$gradient-btn-pressed;
   box-shadow: t.$shadow-inset-pressed;
   color: t.$color-accent-text;
@@ -179,4 +221,74 @@
   svg {
     fill-opacity: 0.38;
   }
+
+  &:hover {
+    background: t.$gradient-btn-pressed;
+    box-shadow: t.$shadow-inset-pressed;
+    color: t.$color-accent-text;
+  }
+}
+
+.dockIcon {
+  display: flex;
+  font-size: t.$font-size-md;
+  line-height: 1;
+}
+
+.dockBadge {
+  position: absolute;
+  top: t.$space-1;
+  inset-inline-end: t.$space-1;
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: t.$radius-full;
+  background-color: t.$color-accent;
+  color: t.$color-on-accent;
+  font-size: 0.65rem;
+  font-weight: t.$font-weight-bold;
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Mobile 5-tab dock ──────────────────────────────────────────────────────
+.mobileDock {
+  flex: 1;
+  justify-content: space-around;
+  gap: t.$space-1;
+  padding: t.$space-1 t.$space-2 calc(t.$space-1 + var(--safe-bottom, 0px));
+}
+
+.mobileDockItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: t.$space-1;
+  background: none;
+  border: none;
+  border-radius: t.$radius-md;
+  color: t.$color-text-muted;
+  font: inherit;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+    fill-opacity: 0.18;
+  }
+}
+
+.mobileDockLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: t.$font-weight-medium;
+  line-height: 1.1;
 }

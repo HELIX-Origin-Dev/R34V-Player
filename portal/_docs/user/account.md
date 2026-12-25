@@ -1,6 +1,6 @@
 ---
 title: "Account & Sign-in"
-description: "Signing in to rule34video.com from R34V Player via the embedded SafeBrowser window, what syncs, and what never leaves the device."
+description: "Signing in to rule34video.com directly from Settings in R34V Player, how signed-out blur lock works, and how removal-tombstone two-way sync keeps favourites consistent."
 slug: "user/account"
 category: "User"
 weight: 4
@@ -14,49 +14,39 @@ weight: 4
   </picture>
 </p>
 
-## Signing in (SafeBrowser)
+## Signing In
 
-There is no credential form to fill in inside the app. Sign-in happens
-in the **embedded SafeBrowser window** — a real browser window owned
-by the app, confined to the site (and challenge hosts):
+The **Account** card is pinned full-width at the very top of **Settings** so sign-in is always one click away:
 
-1. Settings → Account → **Sign in** (or the Sign in button in the top bar).
-2. The SafeBrowser window opens on rule34video.com. Log in as you would
-   in any browser; solve any verification challenge in place.
-3. Close/navigate on — the app detects the session and you're signed in.
+1. Open **Settings** (or click anywhere on a page outside Settings while signed out — R34V Player automatically jumps straight to the Account sign-in card).
+2. Enter your `rule34video.com` **Username** and **Password** and click **Sign in**.
+3. R34V Player posts the login request directly over HTTPS to `rule34video.com`, verifies the active session cookie, and immediately discards your password.
 
-Why a window instead of a form? The site sits behind bot protection
-that form posts cannot reliably pass, and a browser window handles
-challenges the way a human would. Your **password is never entered
-into, seen by, or stored by R34V Player** — only the resulting session
-cookie (in the app's persistent session partition) and an optional
-username hint (OS-encrypted via `safeStorage`) are kept.
+Your **password is never written to disk or logged** — only the session cookie inside the app's private storage and your display username are kept.
 
-## What syncs
+## Signed-Out Blur Lock
 
-| Direction | What | Trigger |
+While signed out, thumbnail blur is enforced automatically across the app with no hover reveal and no manual toggle. Clicking content cards or navigation areas outside Settings routes you directly to the **Account** card in Settings to sign in. Once authenticated, thumbnails unblur automatically across every page.
+
+## Two-Way Sync (With Removal Tombstones)
+
+| Direction | What | Behaviour |
 | --- | --- | --- |
-| Site → app | Your site filter list (`/my_filters.php`) merged into local hard-filter lists | Settings → Account → Sync filters (explicit) |
-| App → site | Favourite toggles, playlist add/remove, subscribe/unsubscribe, ratings, comments | Performed on the video page while signed in (session-authenticated requests) |
-| Site → app | Account favourites/playlists/history tabs in Library | Library tabs load them when signed in |
+| App ↔ Site | Favourites | Two-way sync with **removal tombstones**: if you sync, remove a synced favourite locally, and resync without adding anything new, the removal is pushed to the site first and the removed item is never restored |
+| Site → App | Account hard filters (`/my_filters.php`) | Explicit sync from **Settings → Account** merges your site filter lists into local hard filters |
+| App → Site | Ratings, playlists, uploader subscriptions, comments | Sent as session-authenticated requests from the video page while signed in |
 
-Local favourites, history, and queue work signed-out and stay on-device;
-signing in merges account views alongside them rather than replacing them.
+Local history, watch queue, and offline downloads stay on-device whether you are signed in or signed out.
 
-## Signing out
+## Signing Out
 
-Settings → Account → Sign out clears the session partition and account
-state. Local library, downloads, and settings are untouched.
+Click **Sign out** in **Settings → Account** to clear your active session cookie and return to signed-out mode (re-enabling thumbnail blur). Your local history, queue, settings, and downloaded files remain untouched.
 
-## Verification challenges
+## Verification Notices
 
-If the site serves a DDoS-Guard-style challenge during browsing, the
-app surfaces a verification panel instead of an empty grid. Use
-**Open verification window** — the same SafeBrowser window — complete
-the challenge there, and browsing resumes. The app never tries to
-solve challenges programmatically.
+If `rule34video.com` temporarily serves a bot-protection or rate-limit challenge, R34V Player shows a verification banner instead of an empty grid and lets you retry once the site clears the check. The app never attempts to solve or bypass anti-bot challenges programmatically.
 
 ## Related
 
-- [Hard Filtering](/user/hard-filters/) — what the synced filter list does.
-- [Downloads, Offline Library & Privacy](/user/downloads-and-privacy/)
+- [Hard Filtering](/user/hard-filters/) — how synced filters combine with local rules.
+- [Downloads, Offline Library & Privacy](/user/downloads-and-privacy/) — privacy controls and local data guarantees.

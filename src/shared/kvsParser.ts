@@ -407,6 +407,7 @@ export function parseTaxonomyList(html: string, kind: TaxonomyKind): TaxonomyIte
   $('.list_categories .item, .list_models .item, .list_tags .item, .list_playlists .item, .thumbs .item, a[href]').each(
     (_, el) => {
       const $el = $(el);
+      if ($el.closest('.pagination').length > 0) return;
       const $a = $el.is('a') ? $el : $el.find('a').first();
       const href = absolutizeUrl($a.attr('href'));
       if (!href || !href.includes(pathPrefix)) return;
@@ -414,22 +415,30 @@ export function parseTaxonomyList(html: string, kind: TaxonomyKind): TaxonomyIte
       if (!slug || seen.has(slug)) return;
       // Index-root links ("All Categories" → /categories/) are not entries.
       if (slug === kind) return;
-      // Pagination links are bare numbers on taxonomy indexes.
-      if (/^\d+$/.test(slug) && kind !== 'playlists') return;
-      seen.add(slug);
+      // Pagination links are bare numbers on category/model indexes; on
+      // tag indexes, numeric slugs are real tag IDs (/tags/223/) as long
+      // as the link text is a real tag label rather than a page number.
+      const isNumericSlug = /^\d+$/.test(slug);
+      if (isNumericSlug && kind !== 'playlists' && kind !== 'tags') return;
 
       const $img = $el.find('img').first();
       const imgSrc = $img.attr('src') || '';
       const thumbUrl = absolutizeUrl(
         $img.attr('data-rd-src') || (!imgSrc.startsWith('data:') ? imgSrc : '')
       );
+      const $labelEl = $el.find('.title, .name').first();
+      const labelText = $labelEl.length
+        ? $labelEl.clone().find('.count, .videos, .rating, .total').remove().end().text().replace(/\s+/g, ' ').trim()
+        : '';
       let name =
-        $el.find('.title, .name').first().text().trim() ||
+        labelText ||
         ($a.attr('title') || '').trim() ||
         $a.text().replace(/\s+/g, ' ').trim();
       if (!name) return;
+      if (isNumericSlug && kind === 'tags' && (/^\d+$/.test(name) || /^(next|prev|last|first)$/i.test(name))) return;
       // Index-root labels ("All Categories" etc.) are not entries.
       if (/^all (categories|tags|models|playlists|artists)$/i.test(name)) return;
+      seen.add(slug);
 
       const countText = $el.find('.videos, .count, .total').first().text().replace(/[^\d]/g, '');
       const videoCount = countText ? Number.parseInt(countText, 10) : undefined;
@@ -444,9 +453,14 @@ export function parseTaxonomyList(html: string, kind: TaxonomyKind): TaxonomyIte
       }
       const ratingMatch = $el.find('.rating').first().text().match(/(\d+)\s*%/);
       const idMatch = href.match(/\/playlists\/(\d+)/);
+      const parsedId = idMatch
+        ? Number.parseInt(idMatch[1], 10)
+        : isNumericSlug && kind === 'tags'
+          ? Number.parseInt(slug, 10)
+          : null;
 
       items.push({
-        id: idMatch ? Number.parseInt(idMatch[1], 10) : null,
+        id: parsedId,
         name,
         slug,
         url: href,

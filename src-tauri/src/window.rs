@@ -182,10 +182,10 @@ pub fn create_main_window<R: tauri::Runtime>(
     let new_window_handle = app.clone();
     let new_window_rules = rules.clone();
 
-    // NH Reader template customization: the window loads the LOCAL
-    // frontend (the ported NH Reader UI in ../src) instead of the
-    // remote site; nhentai.net is reached via the http plugin and
-    // same-origin API (Taurifier methods unchanged otherwise).
+    // R34V Player template customization: the window loads the LOCAL
+    // frontend (the React UI in ../src) instead of the remote site;
+    // rule34video.com is reached via the http plugin (Taurifier
+    // methods unchanged otherwise).
     // Loose layout (target/build/<channel>/resources/frontend):
     // serve internals from the resource dir; embedded otherwise.
     let window_url = if loose_frontend_root(app).is_some() {

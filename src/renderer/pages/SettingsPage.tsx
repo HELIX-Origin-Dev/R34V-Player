@@ -1,11 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { FolderOpen, Loader2, LogOut, RefreshCw } from 'lucide-react';
 import {
   SUPPORTED_LOCALES,
   type AppInfo,
   type AppSettings,
   type AuthState,
-  type ColorScheme,
   type HardFilterSettings,
   type LogLevel,
   type OfflinePlaybackMode,
@@ -100,40 +99,15 @@ export default function SettingsPage({ section }: { section?: string }) {
     );
   }
 
-  return (
-    <section className={styles.page}>
-      <h1 className={styles.pageTitle}>{t('settings-title')}</h1>
-      <div className={styles.grid}>
-        <Panel title={t('settings-appearance')} id="settings-appearance" className={styles.colHalf}>
-          <Row label={t('settings-colourScheme')} hint={t('settings-colourSchemeHint')}>
-            <select
-              className={styles.select}
-              value={settings.colorScheme}
-              aria-label={t('settings-colourScheme')}
-              onChange={(e) => void patch({ colorScheme: e.target.value as ColorScheme })}
-            >
-              <option value="dark">{t('settings-schemeDark')}</option>
-              <option value="light">{t('settings-schemeLight')}</option>
-              <option value="system">{t('settings-schemeSystem')}</option>
-            </select>
-          </Row>
-          <Row label={t('settings-language')} hint={t('settings-languageHint')}>
-            <select
-              className={styles.select}
-              value={settings.locale}
-              aria-label={t('settings-language')}
-              onChange={(e) => void patch({ locale: e.target.value as SupportedLocale })}
-            >
-              {SUPPORTED_LOCALES.map((code) => (
-                <option key={code} value={code}>
-                  {localeLabel(code)}
-                </option>
-              ))}
-            </select>
-          </Row>
-        </Panel>
-
-        <Panel title={t('settings-playback')} id="settings-playback" className={styles.colHalf}>
+  // Balanced 2-column masonry for half-width cards: exhaustive partition
+  // minimizes column height difference, and each column's last card stretches
+  // flush to the bottom so there are zero empty gaps between cards.
+  const halfCards: Array<{ id: string; weight: number; node: ReactNode }> = [
+    {
+      id: 'playback',
+      weight: isMobileNative ? 5 : 7,
+      node: (
+        <Panel title={t('settings-playback')} id="settings-playback">
           <Row label={t('settings-preferredQuality')} hint={t('settings-preferredQualityHint')}>
             <TextField
               label={t('settings-preferredQuality')}
@@ -169,10 +143,18 @@ export default function SettingsPage({ section }: { section?: string }) {
             />
           </Row>
           <Row label={t('settings-loopByDefault')}>
-            <Toggle label={t('settings-loopByDefault')} checked={settings.defaultLoop} onChange={(v) => void patch({ defaultLoop: v })} />
+            <Toggle
+              label={t('settings-loopByDefault')}
+              checked={settings.defaultLoop}
+              onChange={(v) => void patch({ defaultLoop: v })}
+            />
           </Row>
           <Row label={t('settings-autoplayNext')} hint={t('settings-autoplayNextHint')}>
-            <Toggle label={t('settings-autoplayNext')} checked={settings.autoplayNext} onChange={(v) => void patch({ autoplayNext: v })} />
+            <Toggle
+              label={t('settings-autoplayNext')}
+              checked={settings.autoplayNext}
+              onChange={(v) => void patch({ autoplayNext: v })}
+            />
           </Row>
           {!isMobileNative && (
             <>
@@ -190,54 +172,37 @@ export default function SettingsPage({ section }: { section?: string }) {
                 </select>
               </Row>
               <Row label={t('settings-ffmpeg')} hint={t('settings-ffmpegHint')}>
-                <Toggle label={t('settings-ffmpeg')} checked={settings.ffmpegEnabled} onChange={(v) => void patch({ ffmpegEnabled: v })} />
+                <Toggle
+                  label={t('settings-ffmpeg')}
+                  checked={settings.ffmpegEnabled}
+                  onChange={(v) => void patch({ ffmpegEnabled: v })}
+                />
               </Row>
             </>
           )}
         </Panel>
-
-        <Panel title={t('settings-downloads')} id="settings-downloads" className={styles.colHalf}>
-          {!isMobileNative && (
-            <Row label={t('settings-downloadFolder')}>
-              <span className={styles.inlineControls}>
-                <TextField
-                  label={t('settings-downloadFolder')}
-                  value={settings.downloadsDir}
-                  onCommit={(v) => void patch({ downloadsDir: v })}
-                />
-                <button type="button" className={styles.secondaryButton} onClick={() => void pickDownloadsDir()}>
-                  <FolderOpen size={14} aria-hidden /> {t('settings-browse')}
-                </button>
-              </span>
-            </Row>
-          )}
-          <Row label={t('settings-concurrent')} hint={t('settings-concurrentHint')}>
-            <select
-              className={styles.select}
-              value={settings.maxConcurrentDownloads}
-              aria-label={t('settings-concurrent')}
-              onChange={(e) => void patch({ maxConcurrentDownloads: Number(e.target.value) })}
-            >
-              {[1, 2, 3, 4, 6, 8].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </Row>
-        </Panel>
-
-        <Panel title={t('settings-privacy')} id="settings-privacy" className={styles.colHalf}>
-          <Row label={t('settings-sfwBlur')} hint={t('settings-sfwBlurHint')}>
-            <Toggle label={t('settings-sfwBlur')} checked={settings.sfwBlurThumbnails} onChange={(v) => void patch({ sfwBlurThumbnails: v })} />
-          </Row>
+      ),
+    },
+    {
+      id: 'privacy',
+      weight: isMobileNative ? 2.5 : 6.5,
+      node: (
+        <Panel title={t('settings-privacy')} id="settings-privacy">
           {!isMobileNative && (
             <>
               <Row label={t('settings-adshield')} hint={t('settings-adshieldHint')}>
-                <Toggle label={t('settings-adshield')} checked={settings.adshieldEnabled} onChange={(v) => void patch({ adshieldEnabled: v })} />
+                <Toggle
+                  label={t('settings-adshield')}
+                  checked={settings.adshieldEnabled}
+                  onChange={(v) => void patch({ adshieldEnabled: v })}
+                />
               </Row>
               <Row label={t('settings-bossKey')} hint={t('settings-bossKeyHint')}>
-                <Toggle label={t('settings-bossKey')} checked={settings.bossKeyEnabled} onChange={(v) => void patch({ bossKeyEnabled: v })} />
+                <Toggle
+                  label={t('settings-bossKey')}
+                  checked={settings.bossKeyEnabled}
+                  onChange={(v) => void patch({ bossKeyEnabled: v })}
+                />
               </Row>
             </>
           )}
@@ -261,16 +226,116 @@ export default function SettingsPage({ section }: { section?: string }) {
             </>
           )}
         </Panel>
+      ),
+    },
+    {
+      id: 'downloads',
+      weight: isMobileNative ? 1.5 : 2.5,
+      node: (
+        <Panel title={t('settings-downloads')} id="settings-downloads">
+          {!isMobileNative && (
+            <Row label={t('settings-downloadFolder')}>
+              <span className={styles.inlineControls}>
+                <TextField
+                  label={t('settings-downloadFolder')}
+                  value={settings.downloadsDir}
+                  onCommit={(v) => void patch({ downloadsDir: v })}
+                />
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => void pickDownloadsDir()}
+                >
+                  <FolderOpen size={14} aria-hidden /> {t('settings-browse')}
+                </button>
+              </span>
+            </Row>
+          )}
+          <Row label={t('settings-concurrent')} hint={t('settings-concurrentHint')}>
+            <select
+              className={styles.select}
+              value={settings.maxConcurrentDownloads}
+              aria-label={t('settings-concurrent')}
+              onChange={(e) => void patch({ maxConcurrentDownloads: Number(e.target.value) })}
+            >
+              {[1, 2, 3, 4, 6, 8].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </Row>
+        </Panel>
+      ),
+    },
+    {
+      id: 'appearance',
+      weight: 1.5,
+      node: (
+        <Panel title={t('settings-appearance')} id="settings-appearance">
+          <Row label={t('settings-language')} hint={t('settings-languageHint')}>
+            <select
+              className={styles.select}
+              value={settings.locale}
+              aria-label={t('settings-language')}
+              onChange={(e) => void patch({ locale: e.target.value as SupportedLocale })}
+            >
+              {SUPPORTED_LOCALES.map((code) => (
+                <option key={code} value={code}>
+                  {localeLabel(code)}
+                </option>
+              ))}
+            </select>
+          </Row>
+        </Panel>
+      ),
+    },
+  ];
+
+  const masonryColumns: Array<Array<{ id: string; node: ReactNode }>> = [[], []];
+  {
+    let bestMask = 0;
+    let bestDiff = Infinity;
+    const total = halfCards.reduce((sum, c) => sum + c.weight, 0);
+    for (let mask = 0; mask < 1 << halfCards.length; mask++) {
+      let sum = 0;
+      for (let i = 0; i < halfCards.length; i++) if (mask & (1 << i)) sum += halfCards[i].weight;
+      const diff = Math.abs(total - 2 * sum);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestMask = mask;
+      }
+    }
+    halfCards.forEach((card, i) => {
+      masonryColumns[bestMask & (1 << i) ? 1 : 0].push(card);
+    });
+  }
+
+  return (
+    <section className={styles.page}>
+      <h1 className={styles.pageTitle}>{t('settings-title')}</h1>
+
+      <div className={styles.sections}>
+        {/* Account login card ALWAYS first at the top of Settings */}
+        <Panel title={t('settings-account')} id="settings-account">
+          <AccountPanel authState={authState} onStateChange={setAuthState} />
+        </Panel>
+
+        <div className={styles.masonry}>
+          {masonryColumns.map((col, ci) => (
+            <div key={ci} className={styles.masonryCol}>
+              {col.map((card) => (
+                <Fragment key={card.id}>{card.node}</Fragment>
+              ))}
+            </div>
+          ))}
+        </div>
 
         <HardFilterPage
           settings={settings}
           authState={authState}
           onChange={(next: HardFilterSettings) => void patch({ hardFilter: next })}
         />
-
-        <Panel title={t('settings-account')} id="settings-account" className={styles.colFull}>
-          <AccountPanel authState={authState} onStateChange={setAuthState} />
-        </Panel>
       </div>
     </section>
   );
@@ -443,16 +508,6 @@ function AccountPanel({
     }
   }
 
-  async function openWindow(): Promise<void> {
-    if (!desktop) return;
-    try {
-      const state = await desktop.auth.openAuthWindow();
-      onStateChange(state);
-    } catch {
-      // state arrives via authChanged as well
-    }
-  }
-
   async function syncFilters(): Promise<void> {
     if (!desktop) return;
     setBusy(true);
@@ -497,9 +552,6 @@ function AccountPanel({
           <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => void syncFilters()}>
             <RefreshCw size={14} aria-hidden /> {t('account-syncFilters')}
           </button>
-          <button type="button" className={styles.secondaryButton} onClick={() => void openWindow()}>
-            {t('account-openWindow')}
-          </button>
           <button type="button" className={styles.secondaryButton} onClick={() => void logout()}>
             <LogOut size={14} aria-hidden /> {t('account-signOut')}
           </button>
@@ -543,9 +595,6 @@ function AccountPanel({
         <div className={styles.inlineControls}>
           <button type="submit" className={styles.primaryButton} disabled={busy || !username || !password}>
             {t('account-signIn')}
-          </button>
-          <button type="button" className={styles.secondaryButton} onClick={() => void openWindow()}>
-            {t('account-signInWindow')}
           </button>
         </div>
       </form>

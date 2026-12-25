@@ -67,6 +67,12 @@ textarea {
   color: inherit;
 }
 
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: t.$color-accent;
+}
+
 a {
   color: t.$color-blue;
   text-decoration: none;
@@ -82,18 +88,19 @@ svg {
   max-width: 100%;
 }
 
-// Lucide icons replace font glyphs: exact-size SVGs that render the
-// same at every resolution/DPI (glyphs did not). Inline by default so
-// icon+text buttons align on one line; flex/grid containers centre
-// them as children regardless.
 svg.lucide {
   display: inline-block;
   vertical-align: -0.15em;
   flex: none;
 }
 
+// Global inset padding utility: single padding definition for element
+// interiors so containers inset cleanly without per-element overrides.
+.pad {
+  padding: t.$space-2;
+}
+
 // ── Scrollbars ─────────────────────────────────────────────────────────────
-// Dark, unobtrusive — the native light scrollbar breaks the illusion.
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -115,7 +122,6 @@ svg.lucide {
 }
 
 // ── Focus ──────────────────────────────────────────────────────────────────
-// Visible for keyboard users, unobtrusive for pointer users.
 :focus-visible {
   outline: 2px solid t.$color-accent;
   outline-offset: 2px;
@@ -129,16 +135,11 @@ svg.lucide {
 }
 
 // ── Utilities ──────────────────────────────────────────────────────────────
-// SFW mode (Settings → Privacy): thumbnails marked `data-thumb` blur
-// until hovered/focused, so grids stay browsable without explicit art.
-[data-sfw='true'] img[data-thumb] {
-  filter: blur(14px);
+// Signed-out lock: thumbnails stay blurred with no hover reveal until
+// the user signs in on the Account card at the top of Settings.
+[data-signed-out='true'] img[data-thumb] {
+  filter: blur(14px) saturate(0.55) brightness(0.8);
   transition: filter t.$duration-base;
-
-  &:hover,
-  &:focus-visible {
-    filter: none;
-  }
 }
 
 .visually-hidden {
@@ -151,4 +152,12 @@ svg.lucide {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+// ── Android / Mobile ───────────────────────────────────────────────────────
+[data-platform='android'] {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
 }

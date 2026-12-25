@@ -30,11 +30,14 @@ fn variant_png(variant: crate::holiday::Variant) -> &'static [u8] {
         crate::holiday::Variant::NewYear => {
             include_bytes!("../../icons/holiday/new-year.png")
         }
+        crate::holiday::Variant::Halloween => {
+            include_bytes!("../../icons/holiday/halloween.png")
+        }
     }
 }
 
 /// Product name for CLI-mode applies (no options loaded there).
-const PRODUCT_NAME: &str = "NH Reader";
+const PRODUCT_NAME: &str = "R34V Player";
 
 fn slugify(app_name: &str) -> String {
     app_name
@@ -56,7 +59,7 @@ fn xdg_data_home() -> Option<std::path::PathBuf> {
     }
 }
 
-const SHADOW_MARKER: &str = "# Managed by NH Reader holiday icons. Delete this file to restore the packaged launcher.\n";
+const SHADOW_MARKER: &str = "# Managed by R34V Player holiday icons. Delete this file to restore the packaged launcher.\n";
 
 fn set_icon_line(content: &str, icon_value: &str) -> String {
     let mut out: Vec<String> = Vec::new();
@@ -108,6 +111,7 @@ pub fn apply_holiday_icon(app_name: &str, variant: Option<crate::holiday::Varian
             let file_name = match variant {
                 crate::holiday::Variant::Christmas => "christmas.png",
                 crate::holiday::Variant::NewYear => "new-year.png",
+                crate::holiday::Variant::Halloween => "halloween.png",
             };
             let icon_path = icon_dir.join(file_name);
             if std::fs::write(&icon_path, variant_png(variant)).is_err() {

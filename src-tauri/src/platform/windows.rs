@@ -255,7 +255,7 @@ fn holiday_task_xml(
     // official GitHub repo for the daily release check.
     let arguments = match state_file {
         Some(state) => format!(
-            "-NoProfile -WindowStyle Hidden -File \"{}\" -ExePath \"{}\" -AppName \"{}\" -RepoSlug \"HELIX-Origin-Dev/nh-reader\" -CurrentVersion \"{}\" -StateFile \"{}\"",
+            "-NoProfile -WindowStyle Hidden -File \"{}\" -ExePath \"{}\" -AppName \"{}\" -RepoSlug \"HELIX-Origin-Dev/r34v-player\" -CurrentVersion \"{}\" -StateFile \"{}\"",
             xml_escape(&script.display().to_string()),
             xml_escape(&exe.display().to_string()),
             xml_escape(app_name),
@@ -273,7 +273,7 @@ fn holiday_task_xml(
         r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Holiday shortcut-icon switching for {app_name} (Christmas/New Year variants, restored to default afterwards).</Description>
+    <Description>Holiday shortcut-icon switching for {app_name} (Halloween/Christmas/New Year variants, restored to default afterwards).</Description>
   </RegistrationInfo>
   <Triggers>
     <CalendarTrigger>

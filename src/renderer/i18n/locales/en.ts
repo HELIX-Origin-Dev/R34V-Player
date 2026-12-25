@@ -170,6 +170,7 @@ export const MESSAGE_IDS = [
   'video-notFound',
   'video-votes',
   'video-views',
+  'video-addTo',
   'video-favourite',
   'video-favouriteTitle',
   'video-siteFavourite',

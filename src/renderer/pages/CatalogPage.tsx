@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, EyeOff, Loader2, Search } from 'lucide-react';
+import { ChevronDown, EyeOff, Loader2, Search } from 'lucide-react';
 import type {
   AppSettings,
   CatalogQuery,
@@ -12,18 +12,15 @@ import { cycleTagChip } from '@shared/hardFilter';
 import { useI18n } from '../i18n/I18nProvider';
 import type { TFunction } from '../i18n/index';
 import { type Route } from '../app/route';
-import { useIsMobile } from '../app/useIsMobile';
+import { useGridColumns } from '../app/useGridColumns';
 import BrowseFilters, { type BrowseFilterValues } from '../components/BrowseFilters';
+import { PaginationPortal } from '../components/PaginationPortal';
 import TagChip from '../components/TagChip';
 import VerificationPanel from '../components/VerificationPanel';
 import VideoCard from '../components/VideoCard';
 import styles from './CatalogPage.module.scss';
 
 type CatalogRoute = Extract<Route, { kind: 'catalog' }>;
-
-/** Strict desktop grid standard: eight across × four rows (32 slots); mobile single-column × 8. */
-const DESKTOP_PAGE_SIZE = 32;
-const MOBILE_PAGE_SIZE = 8;
 
 const SORT_VALUES: SortOption[] = [
   '',
@@ -119,8 +116,7 @@ export default function CatalogPage({
   onSearch,
 }: CatalogPageProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const pageSize = isMobile ? MOBILE_PAGE_SIZE : DESKTOP_PAGE_SIZE;
+  const { pageSize } = useGridColumns();
   const [items, setItems] = useState<VideoSummary[]>([]);
   const [localSortBy, setLocalSortBy] = useState<SortOption>(route.sortBy ?? '');
   const [localPage, setLocalPage] = useState<number>(Math.max(1, route.page ?? 1));
@@ -345,27 +341,13 @@ export default function CatalogPage({
               <VideoCard key={video.id} video={video} onOpen={onOpenVideo} />
             ))}
           </div>
-          {(page > 1 || hasNext) && (
-            <nav className={styles.pager} aria-label={t('directory-pagerLabel')}>
-              <button
-                type="button"
-                className={styles.pageButton}
-                disabled={page <= 1 || loading}
-                onClick={() => goToPage(page - 1)}
-              >
-                <ChevronLeft size={16} aria-hidden /> {t('common-previous')}
-              </button>
-              <span className={styles.pageLabel}>{t('directory-pageLabel', { page })}</span>
-              <button
-                type="button"
-                className={styles.pageButton}
-                disabled={!hasNext || loading}
-                onClick={() => goToPage(page + 1)}
-              >
-                {t('common-next')} <ChevronRight size={16} aria-hidden />
-              </button>
-            </nav>
-          )}
+          <PaginationPortal
+            page={page}
+            hasPrev={page > 1}
+            hasNext={hasNext}
+            disabled={loading}
+            onChange={goToPage}
+          />
         </>
       )}
     </section>

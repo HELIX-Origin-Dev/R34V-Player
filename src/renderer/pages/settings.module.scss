@@ -4,11 +4,6 @@
   display: flex;
   flex-direction: column;
   gap: t.$space-5;
-  padding: t.$space-6;
-  // Fixed frame: every edge of the settings surface aligns to the same
-  // bounding box (no ragged auto-fit wrapping at any window width).
-  width: min(72rem, 100%);
-  margin-inline: auto;
 }
 
 .pageTitle {
@@ -16,21 +11,47 @@
   font-size: t.$font-size-2xl;
 }
 
-// Fixed two-column frame (6-col grid): cards may span differently, but
-// the outer edges are always flush — top row, bottom row, left, right.
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: t.$space-4;
-  align-items: start;
+// Balanced masonry layout matching NH Reader: Account full-width first,
+// half-width cards dealt into two gapless stretched masonry columns,
+// full-width Hard Filters below.
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-5;
+  width: 100%;
 }
 
-.colHalf {
-  grid-column: span 3;
+.sections > * {
+  min-width: 0;
+}
+
+.masonry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: t.$space-5;
+  align-items: stretch;
+  width: 100%;
+}
+
+.masonryCol {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-5;
+  min-width: 0;
+}
+
+.masonryCol > *:last-child {
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .masonry {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .colFull {
-  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .status {
@@ -52,6 +73,8 @@
 
 // ── Panels & rows ──────────────────────────────────────────────────────────
 .panel {
+  display: flex;
+  flex-direction: column;
   padding: t.$space-4;
   background: t.$gradient-panel;
   border: 1px solid t.$color-border-strong;
@@ -68,6 +91,8 @@
 .panelBody {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  justify-content: space-between;
   gap: t.$space-3;
 }
 

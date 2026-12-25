@@ -1,49 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import type { VideoSummary } from '@shared/types';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Route } from '../app/route';
-import { useIsMobile } from '../app/useIsMobile';
+import { useGridColumns } from '../app/useGridColumns';
 import VerificationPanel from '../components/VerificationPanel';
 import VideoCard from '../components/VideoCard';
 import styles from './DiscoverPage.module.scss';
 
 interface DiscoverPageProps {
-  page?: number;
-  onPageChange?: (page: number) => void;
   onOpenVideo: (video: VideoSummary) => void;
   onOpenCatalog: (route: Extract<Route, { kind: 'catalog' }>) => void;
 }
 
 /**
- * Discover: Popular pinned to a single row of 8, Latest paged cleanly
- * through the main-process Dual-Phase API Engine (4 rows × 8 = 32 slots
- * on desktop, sharing the exact same pool with Catalog).
+ * Discover — single-page overview matching NH Reader: one dynamic
+ * Popular rail (1 row desktop / 2 rows mobile) and one dynamic Latest
+ * grid (4 rows), with View All links opening the paginated Catalog tab.
  */
-export default function DiscoverPage({
-  page: routePage,
-  onPageChange,
-  onOpenVideo,
-  onOpenCatalog,
-}: DiscoverPageProps) {
+export default function DiscoverPage({ onOpenVideo, onOpenCatalog }: DiscoverPageProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const popularLimit = isMobile ? 4 : 8;
-  const latestLimit = isMobile ? 8 : 32;
-  const [localPage, setLocalPage] = useState(Math.max(1, routePage ?? 1));
-  const page = Math.max(1, onPageChange ? (routePage ?? 1) : localPage);
+  const { cols, pageSize, isMobile } = useGridColumns();
+  const popularLimit = cols * (isMobile ? 2 : 1);
+  const latestLimit = pageSize;
   const [popular, setPopular] = useState<VideoSummary[]>([]);
   const [latest, setLatest] = useState<VideoSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [verification, setVerification] = useState(false);
-  const [latestHasNext, setLatestHasNext] = useState(false);
   const reqIdRef = useRef(0);
   const desktop = window.desktop;
-
-  useEffect(() => {
-    if (!onPageChange) setLocalPage(Math.max(1, routePage ?? 1));
-  }, [onPageChange, routePage]);
 
   const load = useCallback(
     async (force = false) => {
@@ -72,7 +58,7 @@ export default function DiscoverPage({
 
         const latestRes = await desktop.api.getFeedPage({
           query: { feed: 'latest' },
-          page,
+          page: 1,
           pageSize: latestLimit,
           forceRefresh: force,
         });
@@ -82,7 +68,6 @@ export default function DiscoverPage({
           return;
         }
         setLatest(latestRes.items.slice(0, latestLimit));
-        setLatestHasNext(latestRes.hasNext);
       } catch (err) {
         if (reqId !== reqIdRef.current) return;
         setError(err instanceof Error ? err.message : String(err));
@@ -90,18 +75,12 @@ export default function DiscoverPage({
         if (reqId === reqIdRef.current) setLoading(false);
       }
     },
-    [desktop, page, popularLimit, latestLimit]
+    [desktop, popularLimit, latestLimit]
   );
 
   useEffect(() => {
     void load();
   }, [load]);
-
-  function goToPage(nextPage: number): void {
-    const clamped = Math.max(1, nextPage);
-    if (onPageChange) onPageChange(clamped);
-    else setLocalPage(clamped);
-  }
 
   if (verification) {
     return (
@@ -166,34 +145,11 @@ export default function DiscoverPage({
             {latest.length === 0 ? (
               <p className={styles.empty}>{t('discover-latestEmpty')}</p>
             ) : (
-              <>
-                <div className={styles.latestGrid}>
-                  {latest.map((video) => (
-                    <VideoCard key={video.id} video={video} onOpen={onOpenVideo} />
-                  ))}
-                </div>
-                {(page > 1 || latestHasNext) && (
-                  <nav className={styles.pager} aria-label={t('directory-pagerLabel')}>
-                    <button
-                      type="button"
-                      className={styles.pageButton}
-                      disabled={page <= 1 || loading}
-                      onClick={() => goToPage(page - 1)}
-                    >
-                      <ChevronLeft size={16} aria-hidden /> {t('common-previous')}
-                    </button>
-                    <span className={styles.pageLabel}>{t('directory-pageLabel', { page })}</span>
-                    <button
-                      type="button"
-                      className={styles.pageButton}
-                      disabled={!latestHasNext || loading}
-                      onClick={() => goToPage(page + 1)}
-                    >
-                      {t('common-next')} <ChevronRight size={16} aria-hidden />
-                    </button>
-                  </nav>
-                )}
-              </>
+              <div className={styles.latestGrid}>
+                {latest.map((video) => (
+                  <VideoCard key={video.id} video={video} onOpen={onOpenVideo} />
+                ))}
+              </div>
             )}
           </section>
         </>

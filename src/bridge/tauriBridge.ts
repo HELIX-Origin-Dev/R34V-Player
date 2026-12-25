@@ -80,9 +80,128 @@ async function secureSet(key: string, value: string): Promise<void> {
 }
 
 const STATE_KEY = 'r34v.state.v1';
+const API_CACHE_PREFIX = 'r34v.apicache.';
+const API_CACHE_INDEX_KEY = 'r34v.apicache.index.v1';
+const API_CACHE_MAX_ENTRIES = 250;
+const CATALOG_TTL_MS = 5 * 60_000;
+const DETAIL_TTL_MS = 30 * 60_000;
+const TAXONOMY_TTL_MS = 15 * 60_000;
 const HISTORY_LIMIT = 250;
 const QUEUE_LIMIT = 200;
 const BOSS_ACCEL = 'CommandOrControl+Shift+R';
+
+const yieldTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+function hashKey(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+interface ApiCacheEntry<T = unknown> {
+  value: T;
+  fetchedAt: number;
+  ttlMs: number;
+  bytes: number;
+}
+
+// Authoritative in-memory API cache backed by the Rust SQLite CacheWorker
+// thread: reads resolve from RAM in <1ms; writes flush asynchronously on a
+// debounced background queue so disk I/O never blocks UI interaction.
+const apiCacheMem = new Map<string, ApiCacheEntry>();
+const apiCacheIndex = new Map<string, { fetchedAt: number; ttlMs: number; bytes: number }>();
+const inflightRequests = new Map<string, Promise<unknown>>();
+let apiCacheIndexDirty = false;
+let apiCacheIndexTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleCacheIndexFlush(): void {
+  apiCacheIndexDirty = true;
+  if (apiCacheIndexTimer) return;
+  apiCacheIndexTimer = setTimeout(() => {
+    apiCacheIndexTimer = null;
+    if (!apiCacheIndexDirty) return;
+    apiCacheIndexDirty = false;
+    const obj: Record<string, { fetchedAt: number; ttlMs: number; bytes: number }> = {};
+    for (const [k, meta] of apiCacheIndex.entries()) obj[k] = meta;
+    void cachePut(API_CACHE_INDEX_KEY, JSON.stringify(obj)).catch(() => undefined);
+  }, 250);
+}
+
+async function readApiCache<T>(key: string): Promise<ApiCacheEntry<T> | null> {
+  const mem = apiCacheMem.get(key) as ApiCacheEntry<T> | undefined;
+  if (mem) return mem;
+  if (!apiCacheIndex.has(key)) return null;
+  const raw = await cacheGet(`${API_CACHE_PREFIX}${hashKey(key)}`).catch(() => null);
+  if (!raw) {
+    apiCacheIndex.delete(key);
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(raw) as ApiCacheEntry<T>;
+    apiCacheMem.set(key, parsed);
+    return parsed;
+  } catch {
+    apiCacheIndex.delete(key);
+    return null;
+  }
+}
+
+function writeApiCache<T>(key: string, value: T, ttlMs: number): void {
+  const serialized = JSON.stringify({ value, fetchedAt: Date.now(), ttlMs, bytes: 0 });
+  const bytes = serialized.length;
+  const entry: ApiCacheEntry<T> = { value, fetchedAt: Date.now(), ttlMs, bytes };
+  apiCacheMem.set(key, entry);
+  apiCacheIndex.set(key, { fetchedAt: entry.fetchedAt, ttlMs, bytes });
+  // Bound memory + SQLite index size by evicting oldest entries in background.
+  if (apiCacheIndex.size > API_CACHE_MAX_ENTRIES) {
+    const oldest = [...apiCacheIndex.entries()].sort((a, b) => a[1].fetchedAt - b[1].fetchedAt);
+    while (apiCacheIndex.size > API_CACHE_MAX_ENTRIES && oldest.length > 0) {
+      const [evictKey] = oldest.shift()!;
+      apiCacheIndex.delete(evictKey);
+      apiCacheMem.delete(evictKey);
+      void invoke('cache_delete', { key: `${API_CACHE_PREFIX}${hashKey(evictKey)}` }).catch(() => undefined);
+    }
+  }
+  void cachePut(`${API_CACHE_PREFIX}${hashKey(key)}`, JSON.stringify(entry)).catch(() => undefined);
+  scheduleCacheIndexFlush();
+}
+
+async function cachedFetch<T>(
+  key: string,
+  ttlMs: number,
+  forceRefresh: boolean,
+  loader: () => Promise<T>,
+  shouldCache: (val: T) => boolean = () => true,
+): Promise<T> {
+  await ensureInit();
+  const cached = !forceRefresh ? await readApiCache<T>(key) : null;
+  const now = Date.now();
+  if (cached && now - cached.fetchedAt < cached.ttlMs) {
+    return cached.value;
+  }
+  const runFresh = (): Promise<T> => {
+    const existing = inflightRequests.get(key) as Promise<T> | undefined;
+    if (existing) return existing;
+    const promise = (async () => {
+      try {
+        const fresh = await loader();
+        if (shouldCache(fresh)) writeApiCache(key, fresh, ttlMs);
+        return fresh;
+      } finally {
+        inflightRequests.delete(key);
+      }
+    })();
+    inflightRequests.set(key, promise);
+    return promise;
+  };
+  // Stale-while-revalidate: serve stale in-memory/SQLite entry immediately and
+  // refresh in the background so navigation never blocks on network latency.
+  if (cached) {
+    void runFresh().catch(() => undefined);
+    return cached.value;
+  }
+  return await runFresh();
+}
 
 interface PersistedState {
   settings: AppSettings;
@@ -91,7 +210,7 @@ interface PersistedState {
 
 function defaultSettings(): AppSettings {
   return {
-    colorScheme: 'dark',
+    colorScheme: 'system',
     locale: 'en',
     downloadsDir: '',
     preferredQuality: '720p',
@@ -113,7 +232,14 @@ function defaultSettings(): AppSettings {
 }
 
 function defaultLibrary(): LibraryState {
-  return { history: [], queue: [], localFavorites: [], offline: [], downloadTasks: [] };
+  return {
+    history: [],
+    queue: [],
+    localFavorites: [],
+    pendingFavouriteRemovals: [],
+    offline: [],
+    downloadTasks: [],
+  };
 }
 
 let settingsState: AppSettings | null = null;
@@ -177,9 +303,20 @@ async function ensureInit(): Promise<void> {
       } catch {
         loaded = null;
       }
-      settingsState = { ...defaultSettings(), ...(loaded?.settings ?? {}) };
+      settingsState = { ...defaultSettings(), ...(loaded?.settings ?? {}), colorScheme: 'system' };
       if (!settingsState.downloadsDir) settingsState.downloadsDir = '';
       libraryState = { ...defaultLibrary(), ...(loaded?.library ?? {}) };
+      try {
+        const idxRaw = await cacheGet(API_CACHE_INDEX_KEY);
+        if (idxRaw) {
+          const parsed = JSON.parse(idxRaw) as Record<string, { fetchedAt: number; ttlMs: number; bytes: number }>;
+          for (const [k, meta] of Object.entries(parsed)) {
+            if (meta && typeof meta.fetchedAt === 'number') apiCacheIndex.set(k, meta);
+          }
+        }
+      } catch {
+        // corrupt cache index starts clean
+      }
       await applyBossKeySetting();
     })();
   }
@@ -310,15 +447,25 @@ async function syncAccountFilters(): Promise<AccountFilters> {
 
 async function fetchCatalogPage(
   query: CatalogQuery,
+  forceRefresh = false,
 ): Promise<{ cards: VideoSummary[]; totalPages: number; title: string; verificationRequired: boolean }> {
   const url = buildFeedUrl({ ...query, page: query.page ?? 1 });
-  const html = await fetchText(url);
-  if (isVerificationChallengeHtml(html)) {
-    return { cards: [], totalPages: 1, title: '', verificationRequired: true };
-  }
-  const cards = parseVideoCards(html);
-  const pagination = parsePagination(html, query.page ?? 1);
-  return { cards, totalPages: pagination.totalPages, title: '', verificationRequired: false };
+  return cachedFetch(
+    `catalog:${url}`,
+    CATALOG_TTL_MS,
+    forceRefresh,
+    async () => {
+      const html = await fetchText(url);
+      await yieldTurn();
+      if (isVerificationChallengeHtml(html)) {
+        return { cards: [], totalPages: 1, title: '', verificationRequired: true };
+      }
+      const cards = parseVideoCards(html);
+      const pagination = parsePagination(html, query.page ?? 1);
+      return { cards, totalPages: pagination.totalPages, title: '', verificationRequired: false };
+    },
+    (res) => !res.verificationRequired && res.cards.length > 0,
+  );
 }
 
 async function applyHardFilter(cards: VideoSummary[]) {
@@ -676,7 +823,10 @@ const bridge: DesktopBridge = {
     },
     getFeedPage: async (req) => {
       await ensureInit();
-      const { cards, totalPages, verificationRequired: challenge } = await fetchCatalogPage({ ...req.query, page: req.page });
+      const { cards, totalPages, verificationRequired: challenge } = await fetchCatalogPage(
+        { ...req.query, page: req.page },
+        Boolean(req.forceRefresh),
+      );
       const filtered = await applyHardFilter(cards);
       const items = filtered.items.slice(0, req.pageSize);
       return {
@@ -695,13 +845,23 @@ const bridge: DesktopBridge = {
       const text = String(videoUrlOrId);
       const id = parseVideoIdFromUrl(text);
       const url = id !== null && !/^https?:\/\//i.test(text) ? `${SITE_BASE_URL}/video/${id}/` : text;
-      const html = await fetchText(url.startsWith('http') ? url : `${SITE_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`);
-      if (isVerificationChallengeHtml(html)) {
-        const err = new Error('Browser verification required. Please use Safe Browser Sign-In.');
-        (err as { verificationRequired?: boolean }).verificationRequired = true;
-        throw err;
-      }
-      return parseVideoDetail(html, url) as VideoDetail;
+      const fullUrl = url.startsWith('http') ? url : `${SITE_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+      return cachedFetch(
+        `detail:${fullUrl}`,
+        DETAIL_TTL_MS,
+        false,
+        async () => {
+          const html = await fetchText(fullUrl);
+          await yieldTurn();
+          if (isVerificationChallengeHtml(html)) {
+            const err = new Error('Verification required — please retry.');
+            (err as { verificationRequired?: boolean }).verificationRequired = true;
+            throw err;
+          }
+          return parseVideoDetail(html, fullUrl) as VideoDetail;
+        },
+        (detail) => Boolean(detail && detail.id > 0),
+      );
     },
     getTaxonomies: async (kind, page = 1, sortBy?: string) => {
       const qs = new URLSearchParams();
@@ -709,32 +869,55 @@ const bridge: DesktopBridge = {
       if (sortBy) qs.set('sort_by', sortBy);
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
       const url = `${SITE_BASE_URL}/${kind}/${pageSuffix(kind, page)}${suffix}`;
-      const html = await fetchText(url);
-      const items = parseTaxonomyList(html, kind);
-      return {
-        items,
-        pagination: parsePagination(html, page),
-        verificationRequired: isVerificationChallengeHtml(html),
-      } satisfies TaxonomyResult;
+      return cachedFetch(
+        `tax:${url}`,
+        TAXONOMY_TTL_MS,
+        false,
+        async () => {
+          const html = await fetchText(url);
+          await yieldTurn();
+          const items = parseTaxonomyList(html, kind);
+          return {
+            items,
+            pagination: parsePagination(html, page),
+            verificationRequired: isVerificationChallengeHtml(html),
+          } satisfies TaxonomyResult;
+        },
+        (res) => !res.verificationRequired && res.items.length > 0,
+      );
     },
     suggestTaxonomy: async (kind, query) => {
       const file = kind === 'tags' ? 'tags_json.php' : kind === 'categories' ? 'categories_json.php' : 'models_json.php';
-      const params = new URLSearchParams({ q: query });
-      try {
-        const text = await fetchText(`${SITE_BASE_URL}/${file}?${params.toString()}`);
-        const parsed = JSON.parse(text) as { items?: Array<Record<string, unknown>> };
-        const items = Array.isArray(parsed.items) ? parsed.items : [];
-        return items.map((it) => ({
-          id: Number.parseInt(String(it.id ?? it.value ?? '0'), 10),
-          title: String(it.name ?? it.label ?? ''),
-        })).filter((s) => s.title);
-      } catch {
-        return [];
-      }
+      const params = new URLSearchParams({ q: query, advanced_search: 'true' });
+      if (kind === 'tags') params.set('id', 'true');
+      const reqUrl = `${SITE_BASE_URL}/${file}?${params.toString()}`;
+      return cachedFetch(
+        `suggest:${reqUrl}`,
+        TAXONOMY_TTL_MS,
+        false,
+        async () => {
+          try {
+            const text = await fetchText(reqUrl);
+            const parsed = JSON.parse(text) as { items?: Array<Record<string, unknown>> };
+            const items = Array.isArray(parsed.items) ? parsed.items : [];
+            return items
+              .map((it) => ({
+                id: Number.parseInt(String(it.id ?? it.value ?? '0'), 10),
+                title: String(it.title ?? it.name ?? it.label ?? ''),
+              }))
+              .filter((s) => Number.isFinite(s.id) && s.id > 0 && s.title);
+          } catch {
+            return [];
+          }
+        },
+        (list) => list.length > 0,
+      );
     },
     getCacheStats: async (): Promise<CacheStats> => {
-      const raw = await cacheGet(STATE_KEY).catch(() => null);
-      return { entries: raw ? 1 : 0, bytes: raw ? raw.length : 0 };
+      await ensureInit();
+      let bytes = 0;
+      for (const meta of apiCacheIndex.values()) bytes += meta.bytes;
+      return { entries: apiCacheIndex.size, bytes };
     },
   },
 
@@ -771,10 +954,18 @@ const bridge: DesktopBridge = {
     toggleLocalFavorite: async (item) => {
       await ensureInit();
       const lib = libraryState ?? defaultLibrary();
+      const pending = new Set(lib.pendingFavouriteRemovals ?? []);
       const exists = lib.localFavorites.some((f) => f.videoId === item.videoId);
-      lib.localFavorites = exists
-        ? lib.localFavorites.filter((f) => f.videoId !== item.videoId)
-        : [{ ...item, addedAt: Date.now() }, ...lib.localFavorites];
+      if (exists) {
+        lib.localFavorites = lib.localFavorites.filter((f) => f.videoId !== item.videoId);
+        // Tombstone local removal so two-way sync deletes it on the account
+        // instead of restoring it back into local favourites.
+        pending.add(item.videoId);
+      } else {
+        lib.localFavorites = [{ ...item, addedAt: Date.now() }, ...lib.localFavorites];
+        pending.delete(item.videoId);
+      }
+      lib.pendingFavouriteRemovals = [...pending];
       libraryState = lib;
       await persistLibrary();
       return lib;
@@ -821,11 +1012,11 @@ const bridge: DesktopBridge = {
       const loginHtml = await fetchText(`${SITE_BASE_URL}/login/`);
       if (isVerificationChallengeHtml(loginHtml)) {
         verificationRequired = true;
-        throw new Error('Browser verification required. Please use Safe Browser Sign-In.');
+        throw new Error('Site verification challenge active — please retry shortly.');
       }
       const { csrfToken, hasCaptcha } = parseLoginForm(loginHtml);
       if (hasCaptcha) {
-        throw new Error('Login form requires captcha verification. Please use Safe Browser Sign-In.');
+        throw new Error('Site requires captcha verification before signing in.');
       }
       const body = new URLSearchParams({
         username: cleanUser,
@@ -856,7 +1047,7 @@ const bridge: DesktopBridge = {
       lastUsername = cleanUser;
       const state = await refreshAuthState();
       if (!state.isAuthenticated) {
-        throw new Error('Login did not establish an active session. Try Safe Browser Sign-In.');
+        throw new Error('Login did not establish an active session.');
       }
       return state;
     },
@@ -875,7 +1066,81 @@ const bridge: DesktopBridge = {
       await openUrl(`${SITE_BASE_URL}/login/`).catch(() => undefined);
       return refreshAuthState();
     },
-    syncFilters: async () => syncAccountFilters(),
+    syncFilters: async () => {
+      const filters = await syncAccountFilters();
+      // Two-way favourites sync with removal tombstones (exact NH Reader
+      // semantics): push tombstoned removals FIRST and clear each tombstone
+      // only after remote confirmation; then push local additions; then pull
+      // remote additions skipping tombstoned ids so removed items never
+      // resurrect on resync.
+      await ensureInit();
+      if (authUser && libraryState) {
+        const lib = libraryState;
+        const tombstones = new Set(lib.pendingFavouriteRemovals ?? []);
+        const remoteFavs: VideoSummary[] = [];
+        const pace = () => new Promise<void>((r) => setTimeout(r, 400));
+        try {
+          for (let page = 1; page <= 10; page++) {
+            if (page > 1) await pace();
+            const suffix = page > 1 ? `${page}/` : '';
+            const html = await fetchText(`${SITE_BASE_URL}/my/favourites/videos/${suffix}`);
+            if (isVerificationChallengeHtml(html)) break;
+            const cards = parseVideoCards(html);
+            remoteFavs.push(...cards);
+            const pag = parsePagination(html, page);
+            if (!pag.hasNext || cards.length === 0) break;
+          }
+          const remoteIds = new Set(remoteFavs.map((v) => v.id));
+          const remainingTombstones = new Set(tombstones);
+
+          // 1. Push tombstoned removals first.
+          for (const id of tombstones) {
+            if (remoteIds.has(id)) {
+              await pace();
+              const res = await postKvsAction({ action: 'delete_from_favourites', video_id: id, fav_type: 0 })
+                .then((r) => r.status !== 'failure')
+                .catch(() => false);
+              if (res) {
+                remainingTombstones.delete(id);
+                remoteIds.delete(id);
+              }
+            } else {
+              // Already absent remotely — tombstone fulfilled.
+              remainingTombstones.delete(id);
+            }
+          }
+
+          // 2. Push local additions not yet on account and not tombstoned.
+          const localIds = new Set(lib.localFavorites.map((f) => f.videoId));
+          for (const fav of lib.localFavorites) {
+            if (!remoteIds.has(fav.videoId) && !tombstones.has(fav.videoId)) {
+              await pace();
+              await postKvsAction({ action: 'add_to_favourites', video_id: fav.videoId, fav_type: 0 }).catch(
+                () => undefined
+              );
+            }
+          }
+
+          // 3. Pull remote additions — NEVER resurrect any tombstoned id.
+          for (const v of remoteFavs) {
+            if (!localIds.has(v.id) && !tombstones.has(v.id) && !remainingTombstones.has(v.id)) {
+              lib.localFavorites = [
+                { videoId: v.id, title: v.title, url: v.url, thumbUrl: v.thumbUrl, addedAt: Date.now() },
+                ...lib.localFavorites,
+              ];
+              localIds.add(v.id);
+            }
+          }
+
+          lib.pendingFavouriteRemovals = [...remainingTombstones];
+          libraryState = lib;
+          await persistLibrary();
+        } catch {
+          // Network failure preserves all pending tombstones for the next sync.
+        }
+      }
+      return filters;
+    },
     getAccountVideos: async (tab: AccountTab, page = 1) => {
       await ensureInit();
       const suffix = page > 1 ? `${page}/` : '';
@@ -1123,12 +1388,196 @@ const bridge: DesktopBridge = {
   },
 };
 
+// ── System accent & palette colorization ──────────────────────────────────
+// The OS accent and system colours (Rust `system_accent` / `system_colors`
+// commands) override the fallback keywords live per resolved theme, and
+// re-read whenever `data-theme` flips or the window regains focus.
+
+type Rgb = { r: number; g: number; b: number };
+
+function hexToRgb(hex: string): Rgb | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff };
+}
+
+function rgbToHex({ r, g, b }: Rgb): string {
+  const p = (v: number) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
+  return `#${p(r)}${p(g)}${p(b)}`;
+}
+
+function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
+  return { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t };
+}
+
+function luminance({ r, g, b }: Rgb): number {
+  const f = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const [hi, lo] = luminance(a) >= luminance(b) ? [luminance(a), luminance(b)] : [luminance(b), luminance(a)];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+let systemAccentHex: string | null = null;
+
+function accentCacheKey(light: boolean): string {
+  return `r34v.system-accent.${light ? 'light' : 'dark'}.v1`;
+}
+
+function cachedAccentHex(light: boolean): string | null {
+  try {
+    const v = window.localStorage.getItem(accentCacheKey(light));
+    return v && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeAccentHex(hex: string, light: boolean): void {
+  try {
+    window.localStorage.setItem(accentCacheKey(light), hex);
+  } catch {
+    // storage unavailable — live reads still apply
+  }
+}
+
+function deriveAccentShades(base: Rgb, light: boolean) {
+  const white: Rgb = { r: 255, g: 255, b: 255 };
+  const black: Rgb = { r: 0, g: 0, b: 0 };
+  const accent = base;
+  const hover = mixRgb(base, white, 0.1);
+  const deep = mixRgb(base, black, light ? 0.14 : 0.12);
+  let text = base;
+  const bg: Rgb = light ? { r: 243, g: 243, b: 243 } : { r: 32, g: 32, b: 32 };
+  const target = light ? black : white;
+  let guard = 0;
+  while (contrast(text, bg) < 3.5 && guard++ < 8) text = mixRgb(text, target, 0.12);
+  const softAlpha = light ? 0.1 : 0.16;
+  const onAccent = contrast(accent, white) >= contrast(accent, black) ? '#ffffff' : '#000000';
+  return {
+    accent: rgbToHex(accent),
+    hover: rgbToHex(hover),
+    deep: rgbToHex(deep),
+    text: rgbToHex(text),
+    soft: `rgba(${base.r}, ${base.g}, ${base.b}, ${softAlpha})`,
+    onAccent,
+  };
+}
+
+function applySystemAccent(): void {
+  if (!systemAccentHex) return;
+  const base = hexToRgb(systemAccentHex);
+  if (!base) return;
+  const light = document.documentElement.dataset.theme === 'light';
+  const shades = deriveAccentShades(base, light);
+  const root = document.documentElement.style;
+  root.setProperty('--color-accent', shades.accent, 'important');
+  root.setProperty('--color-accent-hover', shades.hover, 'important');
+  root.setProperty('--color-accent-deep', shades.deep, 'important');
+  root.setProperty('--color-accent-text', shades.text, 'important');
+  root.setProperty('--color-accent-soft', shades.soft, 'important');
+  root.setProperty('--color-on-accent', shades.onAccent, 'important');
+}
+
+interface SystemColorsReply {
+  background: string;
+  foreground: string;
+}
+
+function sysColorsCacheKey(light: boolean): string {
+  return `r34v.syscolors.${light ? 'light' : 'dark'}.v1`;
+}
+
+function applySystemPalette(bgHex: string, fgHex: string, light: boolean): void {
+  const bg = hexToRgb(bgHex);
+  const fg = hexToRgb(fgHex);
+  if (!bg || !fg) return;
+  const root = document.documentElement.style;
+  const set = (name: string, value: string) => root.setProperty(name, value, 'important');
+  const mix = (t: number) => rgbToHex(mixRgb(bg, fg, t));
+  set('--color-bg', rgbToHex(bg));
+  set('--color-bg-raised', mix(light ? 0.04 : 0.08));
+  set('--color-surface', mix(light ? 0 : 0.12));
+  set('--color-surface-hover', mix(light ? 0.05 : 0.16));
+  set('--color-surface-active', mix(light ? 0.09 : 0.2));
+  set('--color-text', rgbToHex(fg));
+  set('--color-text-muted', mix(0.72));
+  set('--color-text-subtle', mix(0.52));
+  set('--color-text-disabled', mix(0.36));
+  set('--color-border', `rgba(${fg.r}, ${fg.g}, ${fg.b}, 0.1)`);
+  set('--color-border-strong', `rgba(${fg.r}, ${fg.g}, ${fg.b}, 0.22)`);
+  set('--frame-from', mix(light ? 0.12 : 0.06));
+  set('--frame-to', rgbToHex(bg));
+}
+
+function cachedSystemColors(light: boolean): SystemColorsReply | null {
+  try {
+    const raw = window.localStorage.getItem(sysColorsCacheKey(light));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SystemColorsReply;
+    return parsed && /^#[0-9a-f]{6}$/i.test(parsed.background) && /^#[0-9a-f]{6}$/i.test(parsed.foreground)
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshSystemAccent(): Promise<void> {
+  const light = document.documentElement.dataset.theme === 'light';
+  const hex = await invoke<string | null>('system_accent', { light }).catch(() => null);
+  if (hex && /^#[0-9a-f]{6}$/i.test(hex)) {
+    systemAccentHex = hex.toLowerCase();
+    storeAccentHex(systemAccentHex, light);
+    applySystemAccent();
+  }
+  const colors = await invoke<SystemColorsReply | null>('system_colors', { light }).catch(() => null);
+  if (colors && /^#[0-9a-f]{6}$/i.test(colors.background) && /^#[0-9a-f]{6}$/i.test(colors.foreground)) {
+    applySystemPalette(colors.background, colors.foreground, light);
+    try {
+      window.localStorage.setItem(sysColorsCacheKey(light), JSON.stringify(colors));
+    } catch {
+      // storage unavailable — live reads still apply
+    }
+  }
+}
+
+function initSystemAccent(): void {
+  const light = document.documentElement.dataset.theme === 'light';
+  systemAccentHex = cachedAccentHex(light);
+  if (systemAccentHex) applySystemAccent();
+  const cachedColors = cachedSystemColors(light);
+  if (cachedColors) applySystemPalette(cachedColors.background, cachedColors.foreground, light);
+  void refreshSystemAccent();
+  let themeRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+  new MutationObserver(() => {
+    if (themeRefreshTimer) clearTimeout(themeRefreshTimer);
+    themeRefreshTimer = setTimeout(() => void refreshSystemAccent(), 60);
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+  void getCurrentWindow()
+    .onFocusChanged(({ payload: focused }) => {
+      if (focused) void refreshSystemAccent();
+    })
+    .catch(() => undefined);
+}
+
 function platformId(): string {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  if (/Windows/.test(ua)) return 'windows';
-  if (/Macintosh|Mac OS X/.test(ua)) return 'macos';
-  if (/Android/.test(ua)) return 'android';
-  if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
+  const platform = typeof navigator !== 'undefined' ? navigator.platform : '';
+  const hay = `${platform} ${ua}`;
+  if (/android/i.test(hay)) return 'android';
+  if (/iphone|ipad|ipod/i.test(hay)) return 'ios';
+  if (/mac/i.test(hay)) return 'darwin';
+  if (/win/i.test(hay)) return 'win32';
   return 'linux';
 }
 
@@ -1139,6 +1588,7 @@ function pageSuffix(_kind: TaxonomyKind, page: number): string {
 export function installTauriBridge(): void {
   window.desktop = bridge;
   document.documentElement.dataset.platform = platformId();
+  initSystemAccent();
   void ensureInit().catch(() => undefined);
   void refreshAuthState().catch(() => undefined);
 }

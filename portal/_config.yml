@@ -5,7 +5,7 @@
 # assets/js/site-config.js (merged over assets/js/config.js defaults).
 
 title: "R34V Player Documentation"
-description: "User and developer documentation for R34V Player — desktop client with an enhanced video player, progressive stream proxy, two-layer hard filtering, account sync, and offline MP4 library for rule34video.com."
+description: "User and developer documentation for R34V Player — native Tauri v2 client for rule34video.com with an enhanced video player, system-derived device theme, two-layer hard filtering, tombstone-safe account sync, and an offline MP4 library."
 logo: /assets/img/logo.svg
 color_scheme: dark
 

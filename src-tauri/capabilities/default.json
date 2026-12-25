@@ -60,7 +60,10 @@
           "url": "https://rule34video.com/**"
         },
         {
-          "url": "https://www.rule34video.com/**"
+          "url": "https://*.rule34video.com/**"
+        },
+        {
+          "url": "https://*.boomio-cdn.com/**"
         }
       ]
     },
