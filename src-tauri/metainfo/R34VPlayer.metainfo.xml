@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.helixorigin.nhreader</id>
+  <name>R34V Player</name>
+  <developer id="club.helix-origin">
+    <name>HELIX Origin</name>
+  </developer>
+  <summary>rule34video browser, downloader and offline player</summary>
+  <description>
+    <p>R34V Player is a native desktop client for nhentai: browse and search galleries, manage favourites and collections, download galleries for offline reading, and read them in paged or webtoon mode.</p>
+  </description>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <url type="homepage">https://r34v-player.helix-origin.club</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="sex-nudity">intense</content_attribute>
+    <content_attribute id="sex-themes">intense</content_attribute>
+  </content_rating>
+  <categories>
+    <category>AudioVideo</category>
+  </categories>
+  <icon type="stock">r34v-player</icon>
+  <launchable type="desktop-id">R34VPlayer.desktop</launchable>
+  <provides>
+    <binary>r34v-player</binary>
+  </provides>
+  <releases>
+    <release version="0.8.0" date="2026-12-25"/>
+  </releases>
+</component>

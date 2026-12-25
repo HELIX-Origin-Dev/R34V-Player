@@ -1,0 +1,121 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "R34V Player",
+  "version": "0.8.0",
+  "identifier": "dev.helix.r34v-player",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "node scripts/build-frontend.mjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "publisher": "HELIX Origin",
+    "homepage": "https://r34v-player.helix-origin.club",
+    "category": "Video",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "linux": {
+      "deb": {
+        "changelog": "../CHANGELOG.md",
+        "desktopTemplate": "linux/R34VPlayer.desktop",
+        "files": {
+          "/usr/share/metainfo/R34VPlayer.metainfo.xml": "metainfo/R34VPlayer.metainfo.xml",
+          "/usr/share/icons/hicolor/32x32/apps/nh-reader-christmas.png": "icons/holiday/hicolor/32x32/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/32x32/apps/nh-reader-new-year.png": "icons/holiday/hicolor/32x32/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/48x48/apps/nh-reader-christmas.png": "icons/holiday/hicolor/48x48/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/48x48/apps/nh-reader-new-year.png": "icons/holiday/hicolor/48x48/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/64x64/apps/nh-reader-christmas.png": "icons/holiday/hicolor/64x64/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/64x64/apps/nh-reader-new-year.png": "icons/holiday/hicolor/64x64/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/128x128/apps/nh-reader-christmas.png": "icons/holiday/hicolor/128x128/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/128x128/apps/nh-reader-new-year.png": "icons/holiday/hicolor/128x128/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/256x256/apps/nh-reader-christmas.png": "icons/holiday/hicolor/256x256/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/256x256/apps/nh-reader-new-year.png": "icons/holiday/hicolor/256x256/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/512x512/apps/nh-reader-christmas.png": "icons/holiday/hicolor/512x512/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/512x512/apps/nh-reader-new-year.png": "icons/holiday/hicolor/512x512/apps/nh-reader-new-year.png"
+        }
+      },
+      "rpm": {
+        "desktopTemplate": "linux/R34VPlayer.desktop",
+        "files": {
+          "/usr/share/metainfo/R34VPlayer.metainfo.xml": "metainfo/R34VPlayer.metainfo.xml",
+          "/usr/share/icons/hicolor/32x32/apps/nh-reader-christmas.png": "icons/holiday/hicolor/32x32/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/32x32/apps/nh-reader-new-year.png": "icons/holiday/hicolor/32x32/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/48x48/apps/nh-reader-christmas.png": "icons/holiday/hicolor/48x48/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/48x48/apps/nh-reader-new-year.png": "icons/holiday/hicolor/48x48/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/64x64/apps/nh-reader-christmas.png": "icons/holiday/hicolor/64x64/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/64x64/apps/nh-reader-new-year.png": "icons/holiday/hicolor/64x64/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/128x128/apps/nh-reader-christmas.png": "icons/holiday/hicolor/128x128/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/128x128/apps/nh-reader-new-year.png": "icons/holiday/hicolor/128x128/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/256x256/apps/nh-reader-christmas.png": "icons/holiday/hicolor/256x256/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/256x256/apps/nh-reader-new-year.png": "icons/holiday/hicolor/256x256/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/512x512/apps/nh-reader-christmas.png": "icons/holiday/hicolor/512x512/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/512x512/apps/nh-reader-new-year.png": "icons/holiday/hicolor/512x512/apps/nh-reader-new-year.png"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/metainfo/R34VPlayer.metainfo.xml": "metainfo/R34VPlayer.metainfo.xml",
+          "/usr/share/icons/hicolor/32x32/apps/nh-reader-christmas.png": "icons/holiday/hicolor/32x32/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/32x32/apps/nh-reader-new-year.png": "icons/holiday/hicolor/32x32/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/48x48/apps/nh-reader-christmas.png": "icons/holiday/hicolor/48x48/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/48x48/apps/nh-reader-new-year.png": "icons/holiday/hicolor/48x48/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/64x64/apps/nh-reader-christmas.png": "icons/holiday/hicolor/64x64/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/64x64/apps/nh-reader-new-year.png": "icons/holiday/hicolor/64x64/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/128x128/apps/nh-reader-christmas.png": "icons/holiday/hicolor/128x128/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/128x128/apps/nh-reader-new-year.png": "icons/holiday/hicolor/128x128/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/256x256/apps/nh-reader-christmas.png": "icons/holiday/hicolor/256x256/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/256x256/apps/nh-reader-new-year.png": "icons/holiday/hicolor/256x256/apps/nh-reader-new-year.png",
+          "/usr/share/icons/hicolor/512x512/apps/nh-reader-christmas.png": "icons/holiday/hicolor/512x512/apps/nh-reader-christmas.png",
+          "/usr/share/icons/hicolor/512x512/apps/nh-reader-new-year.png": "icons/holiday/hicolor/512x512/apps/nh-reader-new-year.png"
+        }
+      }
+    },
+    "copyright": "Copyright \u00a9 HELIX Origin",
+    "shortDescription": "rule34video browser, downloader and offline player",
+    "longDescription": "R34V Player is a native desktop and mobile client for rule34video.com: browse and search videos, manage favourites and downloads, and watch offline with an enhanced player.",
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico",
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.png"
+    ],
+    "resources": [
+      "icons/holiday/christmas.ico",
+      "icons/holiday/new-year.ico",
+      "icons/holiday/holiday-icons.ps1",
+      "icons/holiday/icns",
+      "icons/holiday/ico",
+      "icons/holiday/hicolor"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "nsis/sidebar.bmp",
+        "template": "nsis/installer.nsi"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "15.0",
+      "signingIdentity": "-"
+    }
+  },
+  "plugins": {}
+}

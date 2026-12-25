@@ -4,6 +4,12 @@ All notable changes to **R34V Player** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Tauri rebuild (in progress):** the Electron shell is replaced with a Tauri v2 template application (Rust bridge/store/platform modules, native webviews, system-derived theme, updater + notifications, holiday icon switching). Site wiring (catalog/detail extraction, playback streaming, downloads) follows on the new bridge.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added
