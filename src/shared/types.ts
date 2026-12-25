@@ -512,6 +512,13 @@ export interface CacheStats {
 
 // ── App info ──────────────────────────────────────────────────────────────
 
+/** One available app update reported by the Tauri updater check. */
+export interface AppUpdateInfo {
+  version: string;
+  notes: string;
+  date: string;
+}
+
 /** Anything the renderer can safely learn about the running build. */
 export interface AppInfo {
   name: string;
