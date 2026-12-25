@@ -4,8 +4,9 @@ Official branding assets for **r34v-player** by **HELIX Origin**.
 
 ![r34v-player Banner](banners/readme-banner-1280x320-dark.png)
 
-Every image ships in **two variants** — `-dark` and `-light` — for dark and
-light surfaces (the project portals select by theme). The drop-in files
+Banners, social images and DMG backgrounds ship in **two variants** — `-dark` and `-light` —
+for dark and light surfaces (the project portals select by theme). Logos and icons are
+**dark only**. The drop-in files
 `.github/social-preview.png` and `logo/favicon.ico` are the dark variant.
 
 Social cards are **brand-only** (mark + feature panel) — no UI screenshots,
@@ -49,10 +50,10 @@ version numbers, or account claims, so they never go stale.
 
 | File | Format / Sizes | Best Used For |
 | --- | --- | --- |
-| `logo/r34v-player-logo-{dark,light}.svg` | Scalable SVG (`512x512` viewBox) | Docs favicons, web headers, embeds |
-| `logo/r34v-player-master-{dark,light}.png` | Lossless PNG (`1024x1024`) | Print, high-DPI press assets |
-| `logo/r34v-player-{dark,light}.ico`, `logo/favicon{,-light}.ico` | Multi-frame ICO (`16`–`256` px) | Windows shortcuts, browser favicons |
-| `logo/png/r34v-player-{N}x{N}-{dark,light}.png` | `16`, `24`, `32`, `48`, `64`, `128`, `180`, `192`, `256`, `512`, `1024` px | App icons, Apple touch icon, web manifests |
+| `logo/r34v-player-logo.svg` | Scalable SVG (`512x512` viewBox) | Docs favicons, web headers, embeds |
+| `logo/r34v-player-master.png` | Lossless PNG (`1024x1024`) | Print, high-DPI press assets |
+| `logo/r34v-player.ico`, `logo/favicon.ico` | Multi-frame ICO (`16`–`256` px) | Windows shortcuts, browser favicons |
+| `logo/png/r34v-player-{N}x{N}.png` | `16`, `24`, `32`, `48`, `64`, `128`, `180`, `192`, `256`, `512`, `1024` px | App icons, Apple touch icon, web manifests |
 
 ### 2. Platform Banners (`banners/`)
 
@@ -71,27 +72,9 @@ version numbers, or account claims, so they never go stale.
 | `github-social-preview-1280x640` | `1280 x 640` | `2:1` | GitHub repository social preview *(dark copy also at `.github/social-preview.png`)* |
 | `og-card-1200x630` | `1200 x 630` | `1.91:1` | OpenGraph (`og:image`), Discord embeds, LinkedIn |
 | `twitter-card-1200x675` | `1200 x 675` | `16:9` | X / Twitter `summary_large_image` share card |
-| `avatar-512x512` & `avatar-1024x1024` | `512 x 512`, `1024 x 1024` | `1:1` | Circular-safe social & press avatars |
+| `avatar-512x512` & `avatar-1024x1024` (single variant) | `512 x 512`, `1024 x 1024` | `1:1` | Circular-safe social & press avatars (upscaled master copies) |
 
-### 4. Platform Icon Bundles (`icons/`)
-
-Canonical **dark** bundle set (plus `icons/fullbleed-master-1024.png`, the
-opaque full-bleed source for macOS/iOS/Android). `.ico` files are dark-only
-by design: an ICO cannot reliably follow the OS light/dark setting, so
-system-aware switching belongs to the host app's resource layer (Windows
-resource DLL, macOS asset catalogs, Android values-night, …) — projects wire
-the matching generated variant in at packaging time.
-
-| Bundle | Contents | Wire into |
-| --- | --- | --- |
-| `icons/windows/` | `icon.ico` (16–256), `icon.png` (256) | Electron `build/icons/icon.ico`, NSIS installer/uninstaller icons |
-| `icons/macos/` | `icon.icns` + `icon.iconset/` (16–1024) | Electron `build/icons/icon.icns` |
-| `icons/linux/` | `png/{N}x{N}.png` (16–512), `scalable/r34v-player.svg`, `hicolor/` theme layout | Electron `build/icons/png`, Linux desktop entries |
-| `icons/ios/` | `AppIcon.appiconset/` + `Contents.json` (20–1024, opaque) | Xcode asset catalogs (Capacitor/Cordova/Electron-mobile shells) |
-| `icons/android/` | `res/mipmap-{mdpi..xxxhdpi}/`: legacy `ic_launcher.png`, `ic_launcher_round.png`, adaptive `ic_launcher_foreground/background/monochrome.png` (108dp canvases) + `mipmap-anydpi-v26` XML + `values` color; `play-store-512x512.png` | `android/app/src/main/res/` |
-| `icons/web/` | `favicon-16/32`, `apple-touch-icon.png` (180), `android-chrome-192/512`, `maskable-icon-512x512.png` | Portal `theme/` favicons, PWA manifests |
-
-### 5. Installer Art (`dmg/`)
+### 4. Installer Art (`dmg/`)
 
 | File (each in `-dark` / `-light`) | Dimensions | Wire into |
 | --- | --- | --- |
