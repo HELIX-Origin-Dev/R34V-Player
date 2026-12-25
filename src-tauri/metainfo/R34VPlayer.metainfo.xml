@@ -17,6 +17,7 @@
     <content_attribute id="sex-themes">intense</content_attribute>
   </content_rating>
   <categories>
+    <category>Network</category>
     <category>AudioVideo</category>
   </categories>
   <icon type="stock">r34v-player</icon>
