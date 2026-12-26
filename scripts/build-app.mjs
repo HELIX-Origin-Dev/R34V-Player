@@ -79,7 +79,7 @@ const options = {
   out: OUT,
   name: 'R34V Player',
   template: root,
-  icon: path.join(root, 'src-tauri', 'icons', 'source.png'),
+  icon: path.join(root, 'src-tauri', 'icons', 'icon.png'),
   adguardEnabled: true,
   internalUrls: INTERNAL_URLS,
   blockExternalUrls: true,
