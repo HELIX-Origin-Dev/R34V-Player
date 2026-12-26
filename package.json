@@ -1,7 +1,7 @@
 {
   "name": "r34v-player",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "type": "module",
   "productName": "R34V Player",
   "description": "R34V Player — rule34video desktop & mobile player (Tauri v2 + React)",
