@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-26
+
+### Removed
+
+- **Holiday icon switching:** removed seasonal holiday icon switching code, hooks, bundled assets, and the unused `chrono` dependency across all platforms (`postinst.sh` keeps cleanup of legacy holiday shadow `.desktop` files).
+
+### Fixed
+
+- **Linux Wayland window icon:** stopped stripping spaces in `set_gtk_program_name` so GTK `prgname` matches the packaged `R34V Player.desktop` entry on Wayland.
+- **Packaged app icon:** updated `scripts/build-app.mjs` to use the existing `src-tauri/icons/icon.png` instead of missing `src-tauri/icons/source.png` so builds no longer fall back to the builder default icon.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added
