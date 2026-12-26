@@ -5,7 +5,7 @@
   "abbreviation": "R34VP",
   "category": "Apps",
   "fallback_description": "Cross-platform desktop and mobile video client with a native WebView HTML5 player, two-layer hard filtering, two-way account sync, and offline MP4 library for rule34video.com.",
-  "featured": true,
+  "featured": false,
   "docs_title": "R34V Player Docs",
   "docs_url": "https://r34v-player.helix-origin.club/",
   "icon": ".github/branding/logo/png/r34v-player-256x256.png",
